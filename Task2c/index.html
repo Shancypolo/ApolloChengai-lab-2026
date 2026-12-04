@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f3eee3" />
+  <meta name="description" content="A considered guide to Shanxi dishes, ingredients, and where to find them." />
+  <title>Westmount Dishes — Shanxi, at the table</title>
+  <link rel="preload" as="image" href="public/images/knife-cut-noodles.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#catalog">Skip to dishes</a>
+  <header class="masthead" id="top">
+    <div class="folio-line"><span>VOL. I</span><span class="folio-rule"></span><span>SHANXI · CHINA</span><span>NO. 008</span></div>
+    <a class="brand" href="#top" aria-label="Westmount Dishes home">WESTMOUNT DISHES</a>
+    <div class="mast-subtitle"><span></span><span>FOOD DISCOVERY</span><span></span></div>
+    <a class="header-note" href="#field-notes">A guide to the Shanxi table <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="discover" aria-label="Find a Shanxi dish">
+      <div class="search-row">
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.5 15.5 4.2 4.2"></path></svg>
+          <span class="sr-only">Search dishes, ingredients, or restaurants</span>
+          <input id="dishSearch" type="search" placeholder="Search dishes, ingredients, or restaurants" autocomplete="off" />
+          <kbd>/</kbd>
+        </label>
+        <label class="select-control"><span>Cuisine</span><select id="cityFilter" aria-label="Filter by place"><option value="all">All places</option><option value="Taiyuan">Taiyuan</option><option value="Datong">Datong</option><option value="Pingyao">Pingyao</option><option value="Shanyin County">Shanyin</option></select></label>
+        <label class="select-control"><span>Diet</span><select id="dietFilter" aria-label="Filter by dietary label"><option value="all">All dishes</option><option value="vegan">Vegan</option><option value="not-vegan">Not vegan</option></select></label>
+        <label class="select-control"><span>Price</span><select id="priceFilter" aria-label="Filter by price range"><option value="all">Any range</option><option value="under-20">Under ¥20</option><option value="20-40">¥20–40</option><option value="over-40">Over ¥40</option></select></label>
+        <label class="select-control sort-control"><span>Sort</span><select id="sortFilter" aria-label="Sort dishes"><option value="curated">Curated</option><option value="name">A–Z</option><option value="price">Price</option></select></label>
+      </div>
+      <nav class="category-bar" id="categoryFilters" aria-label="Browse food categories"></nav>
+      <div class="catalog-status"><span id="resultCount">8 dishes</span><span class="status-rule"></span><span>Food groups are editorial guides, not nutrition measurements</span></div>
+    </section>
+
+    <section id="catalog" class="catalog" aria-label="Shanxi dishes" aria-live="polite"></section>
+    <section id="emptyState" class="empty-state" hidden>
+      <span class="empty-number">—</span><h2>No dishes found</h2>
+      <p>Clear a filter or try another ingredient.</p>
+      <button type="button" id="clearFilters">Clear filters</button>
+    </section>
+
+    <section id="field-notes" class="field-notes">
+      <div class="notes-heading"><span>FIELD NOTE · 01</span><h2>A table shaped<br />by wheat and time.</h2></div>
+      <div class="notes-copy">
+        <p>Shanxi cooking is known for its many noodle forms, northern grains, and mature vinegar. This catalogue groups dishes by their most visible role at the table. It does not estimate calories or nutrient content.</p>
+        <p>Recipes vary by kitchen. Vegan labels describe common preparations and should be confirmed with the restaurant. Example venues and prices are guides; menus and costs change.</p>
+        <div class="source-links">
+          <a href="https://www.sxwlw.com/home/index/newsdet/id/15.html" target="_blank" rel="noreferrer">Shanxi Culture &amp; Tourism <span aria-hidden="true">↗</span></a>
+          <a href="https://www.cncn.com/meishi/taiyuan/store/1683" target="_blank" rel="noreferrer">Shanxi Huiguan listing <span aria-hidden="true">↗</span></a>
+          <a href="https://www.dt.gov.cn/dtszf/bumdtc/202502/876623c1c40a4b618d02f28318861845/files/aaed7dbcd3524e3bb4b9c716c0235308.pdf" target="_blank" rel="noreferrer">Datong delicacies guide <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="footer-brand" href="#top">WESTMOUNT DISHES</a>
+    <span>Shanxi, China · A food field guide</span>
+    <a href="#top" class="back-top">Back to top ↑</a>
+    <small>Photographs are AI-created editorial illustrations. Prices are indicative CNY ranges.</small>
+  </footer>
+
+  <dialog class="dish-dialog" id="dishDialog" aria-labelledby="dialogTitle">
+    <button class="dialog-close" type="button" aria-label="Close dish details">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+    <div id="dialogContent" class="dialog-content"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4efe4">
+  <title>Westmount Dishes — UI Style Guide</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4efe4;
+      --ink: #241d1a;
+      --muted: #6e6258;
+      --line: #c9bca8;
+      --wine: #762b32;
+      --brass: #aa8750;
+      --zine-paper: #fff2d2;
+      --zine-ink: #19232b;
+      --cinnabar: #d63d2f;
+      --cobalt: #214da0;
+      --saffron: #efb932;
+      --leaf: #326648;
+      --max: 1180px;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      --display: Impact, "Arial Narrow", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.58 var(--sans); }
+    a { color: inherit; text-underline-offset: 3px; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .mast { padding: 20px 5vw 18px; border-bottom: 1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:20px; }
+    .brand { font: 700 13px/1.1 var(--sans); letter-spacing:.16em; text-transform:uppercase; }
+    .edition { color:var(--muted); font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+    .wrap { max-width:var(--max); margin:auto; padding:clamp(26px,5vw,68px) 5vw 90px; }
+    .hero { border-bottom:2px solid var(--ink); padding:12px 0 36px; position:relative; }
+    .eyebrow { margin:0 0 14px; color:var(--wine); font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { max-width:920px; margin-bottom:20px; font:400 clamp(48px,9vw,104px)/.92 var(--serif); letter-spacing:-.055em; }
+    .dek { max-width:710px; margin:0; font:400 clamp(18px,2.2vw,24px)/1.48 var(--serif); color:#51463d; }
+    .hero-index { position:absolute; right:0; bottom:34px; font:italic 14px var(--serif); color:var(--wine); }
+    .contents { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 54px; }
+    .contents a { border:1px solid #998b78; padding:7px 12px; text-decoration:none; font-size:12px; letter-spacing:.05em; }
+    section { padding:40px 0 48px; border-bottom:1px solid var(--line); }
+    .section-head { display:grid; grid-template-columns:90px 1fr; gap:16px; align-items:start; margin-bottom:26px; }
+    .section-no { color:var(--wine); font:italic 23px var(--serif); }
+    h2 { margin-bottom:8px; font:400 clamp(34px,5vw,56px)/1.02 var(--serif); letter-spacing:-.035em; }
+    h3 { margin:0 0 10px; font:600 19px/1.25 var(--serif); }
+    .section-head p,.lede { max-width:760px; margin:0; color:var(--muted); }
+    .principles { display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-top:1px solid var(--line); }
+    .principle { padding:18px 22px 20px 0; border-bottom:1px solid var(--line); }
+    .principle b { display:block; font:italic 20px var(--serif); margin-bottom:5px; }
+    .principle p { color:var(--muted); font-size:14px; margin:0; }
+    .style-grid { display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
+    .style { border:1px solid var(--line); background:#faf7f0; padding:clamp(18px,3vw,30px); }
+    .style.folio { border-top:5px solid var(--wine); }
+    .style.zine { border-top:5px solid var(--cinnabar); background:var(--zine-paper); color:var(--zine-ink); }
+    .style-label { text-transform:uppercase; letter-spacing:.15em; font-size:11px; font-weight:700; color:var(--wine); }
+    .zine .style-label { color:var(--cobalt); }
+    .style h3 { font:400 clamp(28px,3.5vw,38px)/1 var(--serif); margin:10px 0 14px; }
+    .zine h3 { font:900 clamp(30px,4vw,44px)/.91 var(--display); text-transform:uppercase; letter-spacing:-.025em; }
+    .palette { display:flex; gap:7px; margin:19px 0; }
+    .swatch { min-height:60px; flex:1; padding:6px; display:flex; align-items:end; color:#fff; font-size:10px; line-height:1.2; }
+    .swatch.light { color:#241d1a; border:1px solid #c8bca8; }
+    .folio .s1 { background:#f4efe4; }.folio .s2 { background:#241d1a; }.folio .s3 { background:#762b32; }.folio .s4 { background:#aa8750; }
+    .zine .s1 { background:#fff2d2; }.zine .s2 { background:#d63d2f; }.zine .s3 { background:#214da0; }.zine .s4 { background:#326648; }.zine .s5 { background:#efb932; color:#19232b; }
+    .recipe { list-style:none; padding:0; margin:18px 0 0; border-top:1px solid var(--line); }
+    .recipe li { padding:10px 0; border-bottom:1px solid var(--line); font-size:14px; }
+    .recipe b { display:inline-block; width:98px; color:var(--wine); font-size:11px; letter-spacing:.08em; text-transform:uppercase; vertical-align:top; }
+    .zine .recipe b { color:var(--cobalt); }
+    .demo-zone { background:#e9e0d1; margin:30px calc(-1 * min(5vw, 50px)); padding:30px min(5vw,50px); }
+    .demo-note { font-size:12px; text-transform:uppercase; letter-spacing:.13em; color:#675d52; margin:0 0 15px; }
+    .dish-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+    .dish-card { background:#faf7f0; border:1px solid #b9aa94; min-width:0; position:relative; }
+    .dish-card img { display:block; width:100%; aspect-ratio:1.14; object-fit:cover; }
+    .dish-info { padding:12px; }
+    .dish-cat { display:flex; justify-content:space-between; gap:8px; color:#6b5c4b; font-size:9px; letter-spacing:.11em; text-transform:uppercase; }
+    .dish-info h3 { font:400 20px/1.02 var(--serif); margin:9px 0 7px; }
+    .dish-info p { font-size:11px; line-height:1.4; margin:0 0 8px; color:#51463d; }
+    .tag { display:inline-flex; align-items:center; border:1px solid #81735f; padding:3px 6px; font-size:9px; letter-spacing:.07em; text-transform:uppercase; }
+    .price { display:block; border-top:1px solid #c9bca8; margin-top:11px; padding-top:8px; font:italic 13px var(--serif); }
+    .zine-demo { background:#dcd5c9; }
+    .zine-demo .dish-card { background:var(--zine-paper); border:2px solid var(--zine-ink); box-shadow:4px 4px 0 var(--cobalt); }
+    .zine-demo .dish-card:nth-child(even) { transform:translateY(8px) rotate(.5deg); }
+    .zine-demo .dish-card:nth-child(odd) { transform:rotate(-.35deg); }
+    .zine-demo .dish-info { padding:13px 11px 12px; }
+    .zine-demo .dish-cat { color:var(--cobalt); font-weight:800; }
+    .zine-demo .dish-info h3 { font:900 21px/.95 var(--display); text-transform:uppercase; }
+    .zine-demo .tag { background:var(--saffron); border:0; color:var(--zine-ink); font-weight:800; }
+    .zine-demo .price { border-top:2px dashed var(--cinnabar); font:700 13px var(--sans); }
+    .anatomy { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; counter-reset:item; }
+    .anatomy article { min-height:128px; padding:14px; border:1px solid var(--line); counter-increment:item; }
+    .anatomy article:before { content:"0" counter(item); display:block; margin-bottom:17px; color:var(--wine); font:italic 18px var(--serif); }
+    .anatomy strong { display:block; font:italic 17px var(--serif); }
+    .anatomy span { color:var(--muted); font-size:12px; }
+    .mobile-demo { max-width:520px; border:1px solid var(--line); background:#faf7f0; padding:14px; }
+    .mobile-head { display:flex; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:10px; font-size:12px; font-weight:700; letter-spacing:.1em; }
+    .mobile-filter { border:1px solid var(--line); padding:8px; margin-bottom:10px; font-size:11px; }
+    .mobile-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .mobile-grid .dish-card img { aspect-ratio:1.05; }
+    .mobile-grid .dish-info { padding:8px; }
+    .mobile-grid .dish-info h3 { font-size:16px; }
+    .mobile-grid .dish-info p { font-size:10px; }
+    .mobile-grid .dish-cat { font-size:8px; }
+    .mobile-explainer { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:24px; }
+    .mobile-explainer p { margin:0; font-size:14px; color:var(--muted); }
+    .contrast { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:22px 0; }
+    .contrast div { padding:18px; border:1px solid var(--line); }
+    .contrast .pass { background:#241d1a; color:#fff9ed; }
+    .contrast .caution { background:#efb932; color:#6a1d16; }
+    .contrast b { display:block; font:italic 21px var(--serif); }
+    .contrast small { display:block; margin-top:6px; }
+    .source-list { columns:2; column-gap:34px; padding-left:20px; }
+    .source-list li { margin:0 0 12px; break-inside:avoid; font-size:13px; }
+    .source-list a { font-weight:700; }
+    .source-list span { display:block; color:var(--muted); }
+    .closing { margin-top:40px; padding:23px 26px; background:var(--ink); color:#f7f0e5; display:flex; justify-content:space-between; gap:25px; align-items:center; }
+    .closing p { margin:0; max-width:760px; font:italic 19px/1.35 var(--serif); }
+    .closing small { white-space:nowrap; color:#d7c8b3; }
+    @media(max-width:760px) {
+      .mast { padding-inline:5vw; }.edition { max-width:120px; text-align:right; }
+      .hero-index { position:static; display:block; margin-top:20px; }
+      .section-head { grid-template-columns:50px 1fr; }
+      .principles { grid-template-columns:1fr 1fr; }
+      .style-grid { grid-template-columns:1fr; }
+      .dish-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+      .dish-info h3 { font-size:18px; }
+      .anatomy { grid-template-columns:repeat(2,1fr); }
+      .mobile-explainer { grid-template-columns:1fr; }
+      .source-list { columns:1; }
+      .closing { display:block; }.closing small { display:block; margin-top:12px; }
+    }
+    @media(max-width:390px) { .dish-info { padding:9px; }.dish-info h3 { font-size:16px; }.dish-cat { font-size:8px; } }
+  </style>
+</head>
+<body>
+  <header class="mast"><div class="brand">Westmount Dishes<br><span style="font-weight:400;color:#75695d;letter-spacing:.1em">Design field guide</span></div><div class="edition">Two visual systems · English edition</div></header>
+  <main class="wrap">
+    <div class="hero">
+      <p class="eyebrow">A practical interface manual · Shanxi, China</p>
+      <h1>Give every dish<br>its own page.</h1>
+      <p class="dek">Two distinct ways to make a regional food catalogue feel worth exploring: the composed ceremony of a dining folio and the lively materiality of a table zine.</p>
+      <span class="hero-index">Westmount Dishes / Field notes 01</span>
+    </div>
+    <nav class="contents" aria-label="Guide sections">
+      <a href="#shared">Shared rules</a><a href="#styles">Two style recipes</a><a href="#card">Dish-card anatomy</a><a href="#mobile">Mobile layout</a><a href="#access">Accessibility</a><a href="#sources">Sources</a>
+    </nav>
+
+    <section id="shared">
+      <div class="section-head"><span class="section-no">01</span><div><h2>Start with the appetite.</h2><p>Make food the first thing people notice. A photograph, dish name, category and dietary marker should answer the first questions before decoration asks for attention.</p></div></div>
+      <div class="principles">
+        <div class="principle"><b>One card, one dish</b><p>Keep the dish image, name, ingredients and labels together. Use an expanded panel for the example restaurant and a clearly qualified price range.</p></div>
+        <div class="principle"><b>Hierarchy before ornament</b><p>Use scale, contrast, placement and grouping to lead the eye. Give display lettering one job; reserve small type for metadata.</p></div>
+        <div class="principle"><b>Let the food carry color</b><p>Build a calm or purposeful surface around the image. Use color and print motifs as navigation cues rather than decoration on every edge.</p></div>
+        <div class="principle"><b>Make discovery concrete</b><p>Use category filters for Mixed, Carbs, Fiber, Soup, Protein and Dairy, plus search across dishes, ingredients and restaurants.</p></div>
+        <div class="principle"><b>Label dietary facts carefully</b><p>“Vegan” applies to the listed preparation and ingredients. If recipes vary by restaurant, explain that and encourage diners to confirm.</p></div>
+        <div class="principle"><b>Keep facts separate from mood</b><p>Use verified dish names, ingredients, venues and prices. Concept artwork is a style reference, not evidence about a restaurant menu.</p></div>
+      </div>
+    </section>
+
+    <section id="styles">
+      <div class="section-head"><span class="section-no">02</span><div><h2>Two strong voices.</h2><p>Choose one system for the product’s main personality. They share content structure, but their surfaces, rhythm and type should never collapse into the same template.</p></div></div>
+      <div class="style-grid">
+        <article class="style folio">
+          <span class="style-label">Direction A · Michelin folio</span><h3>Quiet ceremony.<br>Exacting detail.</h3>
+          <p>Think of a tasting-menu folio: composed, tactile, selective. It signals care through measured spacing, ink-like rules and confident typography. Reference the Michelin Guide’s cuisine, distinction and price filters as a discovery pattern; do not borrow its logo or claim its rating.</p>
+          <div class="palette"><span class="swatch s1 light">Rice paper<br>#F4EFE4</span><span class="swatch s2">Ink<br>#241D1A</span><span class="swatch s3">Oxblood<br>#762B32</span><span class="swatch s4">Brass<br>#AA8750</span></div>
+          <ul class="recipe"><li><b>Composition</b> Wide margins, editorial rules, an occasional asymmetric lead dish.</li><li><b>Type</b> High-contrast serif for dish and section titles; restrained sans for controls and labels.</li><li><b>Geometry</b> Fine frame lines, clipped folio corners, tiny issue or dish numbers. Avoid heavy shadows.</li><li><b>Motion</b> Short, quiet reveal of details; preserve the feeling of a page being opened.</li><li><b>Best for</b> Curated collections, heritage dishes, ingredient notes and careful venue details.</li></ul>
+        </article>
+        <article class="style zine">
+          <span class="style-label">Direction B · Shanxi table zine</span><h3>Print-shop<br>abundance.</h3>
+          <p>Build a collector’s food journal with lively ink, paper and annotation. Nod to the region’s noodle craft, mature vinegar and local food traditions through chapter marks and hand-made marks, not ornamental stereotypes.</p>
+          <div class="palette"><span class="swatch s1 light">Rice paper<br>#FFF2D2</span><span class="swatch s2">Cinnabar<br>#D63D2F</span><span class="swatch s3">Cobalt<br>#214DA0</span><span class="swatch s4">Leaf<br>#326648</span><span class="swatch s5">Saffron<br>#EFB932</span></div>
+          <ul class="recipe"><li><b>Composition</b> Off-center blocks, chapter strips, changing image-to-copy proportions.</li><li><b>Type</b> Condensed display face as a headline accent; sturdy serif or sans for readable detail.</li><li><b>Geometry</b> Paper-cut notches, stamped tabs, registration marks and selective overprint.</li><li><b>Motion</b> Small printed-stamp feedback or a paper-like card reveal; keep controls predictable.</li><li><b>Best for</b> Browsing, regional stories, ingredient discovery and a lively collection feel.</li></ul>
+        </article>
+      </div>
+      <div class="demo-zone">
+        <p class="demo-note">Folio specimen · desktop catalogue cards</p>
+        <div class="dish-list">
+          <article class="dish-card"><img src="public/images/knife-cut-noodles.png" alt="A bowl of Shanxi knife-cut noodles"><div class="dish-info"><div class="dish-cat"><span>Carbs · Soup</span><span>01 / 06</span></div><h3>Knife-cut noodles</h3><p>Wheat flour · broth · scallion · chili oil</p><span class="tag">Ask about vegan preparation</span><span class="price">Example venue · ¥38–68</span></div></article>
+          <article class="dish-card"><img src="public/images/datong-daylily-salad.png" alt="Daylily salad with vegetables"><div class="dish-info"><div class="dish-cat"><span>Fiber · Mixed</span><span>02 / 06</span></div><h3>Daylily salad</h3><p>Daylily · wood ear mushroom · garlic</p><span class="tag">Often vegan · confirm broth</span><span class="price">Example venue · ¥28–48</span></div></article>
+          <article class="dish-card"><img src="public/images/pingyao-beef.png" alt="Sliced Pingyao beef with green garnish"><div class="dish-info"><div class="dish-cat"><span>Protein</span><span>03 / 06</span></div><h3>Pingyao beef</h3><p>Beef · mature vinegar · warm spices</p><span class="tag">Contains meat</span><span class="price">Example venue · ¥48–88</span></div></article>
+          <article class="dish-card"><img src="public/images/oat-noodle-rolls.png" alt="Oat noodle rolls arranged in a circular dish"><div class="dish-info"><div class="dish-cat"><span>Carbs · Fiber</span><span>04 / 06</span></div><h3>Oat noodle rolls</h3><p>Oat flour · water · dipping sauce</p><span class="tag">Ask about dipping sauce</span><span class="price">Example venue · ¥32–58</span></div></article>
+        </div>
+      </div>
+      <div class="demo-zone zine-demo">
+        <p class="demo-note">Zine specimen · repeat the same content with a different voice</p>
+        <div class="dish-list">
+          <article class="dish-card"><img src="public/images/knife-cut-noodles.png" alt="A bowl of Shanxi knife-cut noodles"><div class="dish-info"><div class="dish-cat"><span>NO. 01 · SOUP / CARBS</span></div><h3>Knife-cut noodles</h3><p>Wheat · broth · scallion · chili</p><span class="tag">CHECK VEGAN</span><span class="price">¥38–68 · example venue</span></div></article>
+          <article class="dish-card"><img src="public/images/datong-daylily-salad.png" alt="Daylily salad with vegetables"><div class="dish-info"><div class="dish-cat"><span>NO. 02 · FIBER</span></div><h3>Daylily salad</h3><p>Daylily · wood ear · garlic</p><span class="tag">OFTEN VEGAN</span><span class="price">¥28–48 · example venue</span></div></article>
+          <article class="dish-card"><img src="public/images/pingyao-beef.png" alt="Sliced Pingyao beef with green garnish"><div class="dish-info"><div class="dish-cat"><span>NO. 03 · PROTEIN</span></div><h3>Pingyao beef</h3><p>Beef · vinegar · warm spices</p><span class="tag">CONTAINS MEAT</span><span class="price">¥48–88 · example venue</span></div></article>
+          <article class="dish-card"><img src="public/images/oat-noodle-rolls.png" alt="Oat noodle rolls arranged in a circular dish"><div class="dish-info"><div class="dish-cat"><span>NO. 04 · GRAIN</span></div><h3>Oat noodle rolls</h3><p>Oat flour · water · dipping sauce</p><span class="tag">SAUCE VARIES</span><span class="price">¥32–58 · example venue</span></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="card">
+      <div class="section-head"><span class="section-no">03</span><div><h2>The card is the unit.</h2><p>Every card represents one dish and keeps its essential facts in view. Expanded details can add provenance and venue pricing without forcing long copy into every card.</p></div></div>
+      <div class="anatomy">
+        <article><strong>Photograph</strong><span>Representative crop, consistent light, informative alt text.</span></article>
+        <article><strong>Dish name</strong><span>Largest text after the collection title; spelling reviewed.</span></article>
+        <article><strong>Category</strong><span>One or two categories, written as well as color-coded.</span></article>
+        <article><strong>Ingredients</strong><span>Short list; flag common allergens or uncertainty.</span></article>
+        <article><strong>Detail panel</strong><span>Vegan status, example restaurant, price range in ¥, source note.</span></article>
+      </div>
+      <p class="lede" style="margin-top:18px">Avoid giving each category its own visual treatment. The card system should remain recognizable as readers move from soup to grain to protein. Make the full card or a clear button open the details; don’t make a tiny unlabeled icon the only control.</p>
+    </section>
+
+    <section id="mobile">
+      <div class="section-head"><span class="section-no">04</span><div><h2>Two columns, with room to read.</h2><p>Keep the requested double-column mobile browse pattern. The grid should preserve dish recognition and useful tap space instead of shrinking a desktop card mechanically.</p></div></div>
+      <div class="mobile-demo">
+        <div class="mobile-head"><span>WESTMOUNT DISHES</span><span>☰</span></div>
+        <div class="mobile-filter">⌕ &nbsp; Search dishes, ingredients or restaurants</div>
+        <div class="mobile-grid">
+          <article class="dish-card"><img src="public/images/knife-cut-noodles.png" alt="Knife-cut noodles"><div class="dish-info"><div class="dish-cat">SOUP · CARBS</div><h3>Knife-cut noodles</h3><p>Wheat · broth · scallion</p><span class="tag">Vegan varies</span></div></article>
+          <article class="dish-card"><img src="public/images/datong-daylily-salad.png" alt="Daylily salad"><div class="dish-info"><div class="dish-cat">FIBER · MIXED</div><h3>Daylily salad</h3><p>Daylily · mushroom · garlic</p><span class="tag">Often vegan</span></div></article>
+          <article class="dish-card"><img src="public/images/pingyao-beef.png" alt="Pingyao beef"><div class="dish-info"><div class="dish-cat">PROTEIN</div><h3>Pingyao beef</h3><p>Beef · vinegar · spices</p><span class="tag">Contains meat</span></div></article>
+          <article class="dish-card"><img src="public/images/oat-noodle-rolls.png" alt="Oat noodle rolls"><div class="dish-info"><div class="dish-cat">CARBS · FIBER</div><h3>Oat noodle rolls</h3><p>Oat flour · dipping sauce</p><span class="tag">Sauce varies</span></div></article>
+        </div>
+      </div>
+      <div class="mobile-explainer"><p><b>Protect the image.</b><br>Use a square or slightly portrait crop so the dish is still recognizable at narrow widths. Match the crop ratio across a browsing set.</p><p><b>Keep labels readable.</b><br>Allow names to wrap. Keep key labels in the card and move secondary venue notes into details. Make controls comfortable to touch.</p></div>
+    </section>
+
+    <section id="access">
+      <div class="section-head"><span class="section-no">05</span><div><h2>Drama still has to read.</h2><p>High contrast, dependable controls and plain language let the visual voice stay bold without hiding information.</p></div></div>
+      <div class="contrast"><div class="pass"><b>Ink on rice paper</b><small>Use for the folio’s long-form text and labels. Check actual foreground/background pairs in a contrast analyzer.</small></div><div class="caution"><b>Accent color is not a label</b><small>Do not rely on red, green or any single hue alone to communicate vegan, meat, category or selected state.</small></div></div>
+      <div class="principles">
+        <div class="principle"><b>Text contrast</b><p>WCAG 2.2 AA calls for 4.5:1 contrast for normal text and 3:1 for large text, with listed exceptions.</p></div>
+        <div class="principle"><b>Target size</b><p>WCAG 2.2’s minimum target-size criterion uses 24 × 24 CSS pixels, subject to its exceptions. Larger controls are easier to use on food filters.</p></div>
+        <div class="principle"><b>Do not encode by color alone</b><p>Pair a color with a word, symbol or shape. Keep focus, selected and disabled states distinct.</p></div>
+        <div class="principle"><b>Respect reduced motion</b><p>Keep motion short and optional; honor reduced-motion preferences and never make detail text depend on animation.</p></div>
+        <div class="principle"><b>Use descriptive alt text</b><p>Describe the dish and visible preparation. Avoid keyword strings or repeating nearby copy.</p></div>
+        <div class="principle"><b>Make sources visible</b><p>Identify when ingredient or price details are approximate, restaurant-specific or awaiting confirmation.</p></div>
+      </div>
+    </section>
+
+    <section id="sources">
+      <div class="section-head"><span class="section-no">06</span><div><h2>Reference shelf.</h2><p>These sources inform the interface patterns, cultural content and accessibility checks. Mood and color are design choices, not universal emotional facts.</p></div></div>
+      <ol class="source-list">
+        <li><a href="https://guide.michelin.com/en/article/news-and-views/michelin-guide-website-how-to">MICHELIN Guide · Website guide</a><span>Reference for cuisine, distinction, price and comfort filters.</span></li>
+        <li><a href="https://guide.michelin.com/us/en/restaurants/">MICHELIN Guide · Restaurant directory</a><span>Live directory reference for editorial food discovery.</span></li>
+        <li><a href="https://www.nngroup.com/articles/principles-visual-design/">Nielsen Norman Group · Visual design principles</a><span>Scale, hierarchy, balance, contrast and Gestalt.</span></li>
+        <li><a href="https://www.nngroup.com/articles/visual-hierarchy-ux-definition/">Nielsen Norman Group · Visual hierarchy</a><span>Use scale, value, color, spacing and placement to guide attention.</span></li>
+        <li><a href="https://www.nngroup.com/articles/good-visual-design/">Nielsen Norman Group · Good visual design</a><span>Useful imagery, typography, grids and consistency.</span></li>
+        <li><a href="https://www.nngroup.com/articles/color-enhance-design/">Nielsen Norman Group · Color in design</a><span>Color can support hierarchy; meaning depends on context.</span></li>
+        <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum">W3C · Contrast minimum</a><span>WCAG 2.2 contrast criterion and exceptions.</span></li>
+        <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum">W3C · Target size minimum</a><span>WCAG 2.2 minimum target sizing and spacing.</span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/typography">Apple · Typography</a><span>Legibility, scaling and interface icon guidance.</span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/layout">Apple · Layout</a><span>Adaptive layouts and avoiding crowded control rows.</span></li>
+        <li><a href="https://baymard.com/research/ecommerce-product-lists">Baymard Institute · Product lists and filtering</a><span>Large-scale desktop and mobile listing/filtering UX research.</span></li>
+        <li><a href="https://en.chinaculture.org/a/202505/14/WS6824429ea310a04af22bf451_3.html">China Culture · Shanxi food guide</a><span>Regional context for knife-cut noodles and traditional dishes.</span></li>
+        <li><a href="https://cooking.nytimes.com/">NYT Cooking</a><span>Editorial food discovery reference for photography and browse rhythms.</span></li>
+        <li><a href="https://aarronwalter.com/portfolio/books">Aarron Walter · Designing for Emotion</a><span>Reference for purposeful personality and human detail.</span></li>
+      </ol>
+      <div class="closing"><p>Use the folio when restraint should make the food feel precious. Use the zine when color, print and regional storytelling should lead the browse. Keep both honest, legible and rooted in the dish.</p><small>Westmount Dishes · Design notes</small></div>
+    </section>
+  </main>
+</body>
+</html>
