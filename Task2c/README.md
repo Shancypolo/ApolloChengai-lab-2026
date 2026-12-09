@@ -1,6 +1,6 @@
 # Westmount Dishes
 
-A responsive, English-only food guide to Shanxi. It is a static site with no install step or external runtime dependency.
+An English-language Shanxi food catalogue styled as a Michelin folio. Browse eight regional dishes by food group, search ingredients and example venues, filter by place, dietary label and price band, and expand a dish for ingredients, restaurant examples and an indicative yuan price range.
 
 ## Run locally
 
@@ -12,9 +12,13 @@ python3 -m http.server 4173
 
 Then open `http://localhost:4173`.
 
+## Design guide
+
+Open `design-style-guide.html` for the standalone Michelin folio website style guide. It covers visual tokens, content hierarchy, responsive patterns, accessibility and sources.
+
 ## Content notes
 
-- Dish photos are AI-created editorial illustrations.
-- Prices are sample ranges in CNY, not live menu prices.
-- Food groups are broad ingredient-led groupings, not measured nutrition data.
-- Restaurant examples and dish notes link to published regional guides and menu listings where available.
+- Dish photographs are AI-created editorial illustrations stored in `public/images`.
+- Prices are indicative CNY ranges, not live menu prices.
+- Food groups describe editorial groupings, not measured nutritional values.
+- Restaurant examples, ingredients and vegan status may vary by preparation; confirm current details with the venue.

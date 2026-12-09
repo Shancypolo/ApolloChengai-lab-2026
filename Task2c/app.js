@@ -90,109 +90,98 @@ const DISHES = [
   },
 ];
 
+
 const categoryFilters = document.getElementById("categoryFilters");
 const catalog = document.getElementById("catalog");
 const searchInput = document.getElementById("dishSearch");
-const veganFilter = document.getElementById("veganFilter");
+const cityFilter = document.getElementById("cityFilter");
+const dietFilter = document.getElementById("dietFilter");
+const priceFilter = document.getElementById("priceFilter");
+const sortFilter = document.getElementById("sortFilter");
 const resultCount = document.getElementById("resultCount");
 const emptyState = document.getElementById("emptyState");
 const dialog = document.getElementById("dishDialog");
 const dialogContent = document.getElementById("dialogContent");
-const savedFilter = document.getElementById("savedFilter");
 
 let activeCategory = new URLSearchParams(location.search).get("group") || "all";
 let searchTerm = new URLSearchParams(location.search).get("q") || "";
-let veganOnly = new URLSearchParams(location.search).get("vegan") === "1";
-let savedOnly = false;
 let toastTimer;
-let savedDishes = new Set();
-try { savedDishes = new Set(JSON.parse(localStorage.getItem("westmount-saved") || "[]")); } catch { savedDishes = new Set(); }
 searchInput.value = searchTerm;
 
 const safe = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const groupLabel = (id) => GROUPS.find((group) => group.id === id)?.label || "Mixed";
+const priceFloor = (dish) => Number(dish.price.match(/d+/)?.[0] || 0);
 
 function syncUrl() {
   const params = new URLSearchParams();
   if (activeCategory !== "all") params.set("group", activeCategory);
   if (searchTerm.trim()) params.set("q", searchTerm.trim());
-  if (veganOnly) params.set("vegan", "1");
   history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
 }
 
 function renderFilters() {
-  categoryFilters.innerHTML = `<button class="filter-chip" type="button" data-category="all" aria-pressed="${activeCategory === "all"}">All dishes</button>` + GROUPS.map((group) => `<button class="filter-chip" type="button" data-category="${group.id}" aria-pressed="${activeCategory === group.id}">${group.label}</button>`).join("");
+  categoryFilters.innerHTML = [
+    `<button class="filter-chip" type="button" data-category="all" aria-pressed="${activeCategory === "all"}"><span class="desktop-label">All dishes</span><span class="mobile-label">All</span></button>`,
+    ...GROUPS.map((group, index) => `<button class="filter-chip" type="button" data-category="${group.id}" aria-pressed="${activeCategory === group.id}"><span class="filter-index">${String(index + 1).padStart(2, "0")}</span>${safe(group.label)}</button>`)
+  ].join("");
 }
 
 function getVisibleDishes() {
   const query = searchTerm.trim().toLowerCase();
-  return DISHES.filter((dish) => {
+  const visible = DISHES.filter((dish) => {
     const categoryMatch = activeCategory === "all" || dish.category === activeCategory;
-    const veganMatch = !veganOnly || dish.vegan;
-    const savedMatch = !savedOnly || savedDishes.has(dish.id);
+    const cityMatch = cityFilter.value === "all" || dish.venue.place.toLowerCase().includes(cityFilter.value.toLowerCase());
+    const dietMatch = dietFilter.value === "all" || (dietFilter.value === "vegan" ? dish.vegan : !dish.vegan);
+    const amount = priceFloor(dish);
+    const priceMatch = priceFilter.value === "all"
+      || (priceFilter.value === "under-20" && amount < 20)
+      || (priceFilter.value === "20-40" && amount >= 20 && amount <= 40)
+      || (priceFilter.value === "over-40" && amount > 40);
     const text = [dish.name, dish.short, dish.summary, dish.note, dish.venue.name, dish.venue.place, ...dish.ingredients, ...dish.allergens].join(" ").toLowerCase();
-    return categoryMatch && veganMatch && savedMatch && (!query || text.includes(query));
+    return categoryMatch && cityMatch && dietMatch && priceMatch && (!query || text.includes(query));
   });
+
+  if (sortFilter.value === "name") visible.sort((a, b) => a.name.localeCompare(b.name));
+  else if (sortFilter.value === "price") visible.sort((a, b) => priceFloor(a) - priceFloor(b));
+  else visible.sort((a, b) => GROUPS.findIndex((group) => group.id === a.category) - GROUPS.findIndex((group) => group.id === b.category) || Number(a.number) - Number(b.number));
+  return visible;
 }
 
-function cardMarkup(dish, groupItems, index) {
-  const placement = groupItems.length === 1 ? "is-wide" : index === 0 && groupItems.length > 1 ? "is-wide" : index === 1 ? "is-narrow" : "is-compact";
-  const isSaved = savedDishes.has(dish.id);
-  const labels = [dish.vegan ? `<span class="label-tag">Vegan</span>` : `<span class="label-tag is-orange">${dish.dietary.includes("Contains") ? safe(dish.dietary.split(".")[0]) : "Ask about ingredients"}</span>`];
-  if (dish.allergens.length) labels.push(`<span class="label-tag">${safe(dish.allergens[0])}</span>`);
-  return `<article class="dish-card ${placement}">
-    <button class="dish-save" type="button" data-save="${dish.id}" aria-label="${isSaved ? "Remove from" : "Save to"} my notebook" aria-pressed="${isSaved}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.8c0 4.1-8.4 10-8.4 10s-8.4-5.9-8.4-10A4.4 4.4 0 0 1 12 6a4.4 4.4 0 0 1 8.4 2.8Z" /></svg>
-    </button>
-    <button class="dish-open" type="button" data-open="${dish.id}" aria-label="Open details for ${safe(dish.name)}">
-      <div class="dish-photo-wrap"><img class="dish-photo" src="${dish.image}" alt="${safe(dish.alt)}" loading="lazy" /><span class="photo-index">${dish.number}</span><span class="dish-type">${safe(groupLabel(dish.category))}</span></div>
-      <div class="dish-info"><div class="dish-meta"><span class="dish-name">${safe(dish.name)}</span><span class="dish-short">${safe(dish.short)}</span></div><span class="dish-price">${safe(dish.price)}<small>per serving</small></span></div>
-      <p class="dish-excerpt">${safe(dish.summary)}</p>
-      <div class="dish-labels">${labels.join("")}</div>
-      <span class="card-open-hint">Open dish notes <span aria-hidden="true">→</span></span>
-    </button>
+function cardMarkup(dish, index, total) {
+  const dietLabel = dish.vegan ? "Vegan" : dish.dietary.toLowerCase().includes("contains") ? dish.dietary.split(".")[0] : "Ask about preparation";
+  return `<article class="dish-card" data-card="${dish.id}">
+    <div class="dish-photo-wrap">
+      <img class="dish-photo" src="${safe(dish.image)}" alt="${safe(dish.alt)}" loading="${index < 3 ? "eager" : "lazy"}" />
+      <span class="photo-index">${safe(dish.number)} <i>/ 08</i></span>
+      <span class="dish-type">${safe(groupLabel(dish.category))}</span>
+    </div>
+    <div class="dish-copy">
+      <div class="dish-meta"><span class="roman-index">${["I","II","III","IV","V","VI","VII","VIII"][index] || "I"} / ${String(total).padStart(2,"0")}</span><span class="dish-category">${safe(groupLabel(dish.category))}</span></div>
+      <h2 class="dish-name">${safe(dish.name)}</h2>
+      <p class="dish-short">${safe(dish.short)}</p>
+      <p class="dish-ingredients"><span>INGREDIENTS</span> ${dish.ingredients.slice(0, 5).map(safe).join(", ")}.</p>
+      <div class="dish-labels"><span class="label-tag ${dish.vegan ? "is-vegan" : "is-diet"}">${safe(dietLabel)}</span><span class="label-tag is-nutrition">${safe(groupLabel(dish.category))}</span></div>
+      <button class="details-toggle" type="button" aria-haspopup="dialog" data-open="${safe(dish.id)}">Details <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10h11m-4-4 4 4-4 4"/></svg></button>
+    </div>
   </article>`;
 }
 
-function renderCatalog() {
-  const visible = getVisibleDishes();
-  resultCount.textContent = `${visible.length} ${visible.length === 1 ? "dish" : "dishes"}`;
-  emptyState.hidden = visible.length > 0;
-  catalog.hidden = visible.length === 0;
-  const shownGroups = GROUPS.filter((group) => visible.some((dish) => dish.category === group.id));
-  catalog.innerHTML = shownGroups.map((group) => {
-    const dishes = visible.filter((dish) => dish.category === group.id);
-    return `<section class="catalog-group" data-group="${group.id}" aria-labelledby="group-${group.id}">
-      <div class="group-label"><span class="group-number">${String(GROUPS.indexOf(group) + 1).padStart(2, "0")} / 06</span><div class="group-accent" style="background:${group.color}"></div><h3 class="group-title" id="group-${group.id}">${safe(group.label)}</h3><p class="group-desc">${safe(group.description)}</p></div>
-      <div class="dish-grid">${dishes.map((dish, index) => cardMarkup(dish, dishes, index)).join("")}</div>
-    </section>`;
-  }).join("");
-}
-
-function render() {
-  renderFilters();
-  veganFilter.setAttribute("aria-pressed", String(veganOnly));
-  savedFilter.setAttribute("aria-pressed", String(savedOnly));
-  renderCatalog();
-  syncUrl();
-}
-
 function detailMarkup(dish) {
-  const tags = [dish.vegan ? `<span class="label-tag">Vegan</span>` : `<span class="label-tag is-orange">Not vegan</span>`, ...dish.allergens.map((allergen) => `<span class="label-tag">${safe(allergen)}</span>`)];
-  const sources = dish.source.map((source) => `<a href="${safe(source.href)}" target="_blank" rel="noreferrer">${safe(source.label)} ↗</a>`).join("");
-  return `<img class="dialog-photo" src="${dish.image}" alt="${safe(dish.alt)}" />
+  const dietary = dish.vegan ? "Vegan, as listed" : safe(dish.dietary);
+  const sources = dish.source.map((source) => `<a href="${safe(source.href)}" target="_blank" rel="noreferrer">${safe(source.label)} <span aria-hidden="true">↗</span></a>`).join("");
+  return `<img class="dialog-photo" src="${safe(dish.image)}" alt="${safe(dish.alt)}" />
     <div class="dialog-info">
-      <div class="dialog-category"><span class="dialog-number">${dish.number} / 08</span><span>·</span><span>${safe(groupLabel(dish.category))}</span></div>
-      <h2 id="dialogTitle">${safe(dish.name)}</h2><p class="dialog-subtitle">${safe(dish.short)}</p>
+      <div class="dialog-category"><span>${safe(dish.number)} / 08</span><span class="dialog-rule"></span><span>${safe(groupLabel(dish.category))}</span></div>
+      <h2 id="dialogTitle">${safe(dish.name)}</h2>
+      <p class="dialog-subtitle">${safe(dish.short)}</p>
       <p class="dialog-description">${safe(dish.summary)}</p>
       <dl class="detail-table">
-        <div class="detail-row"><dt>Main ingredients</dt><dd>${dish.ingredients.map(safe).join(", ")}</dd></div>
-        <div class="detail-row"><dt>Diet &amp; allergens</dt><dd>${tags.join("")}<br />${safe(dish.dietary)}</dd></div>
-        <div class="detail-row"><dt>Example spot</dt><dd><a class="venue-link" href="${safe(dish.venue.href)}" target="_blank" rel="noreferrer">${safe(dish.venue.name)} ↗</a><br />${safe(dish.venue.place)}</dd></div>
-        <div class="detail-row"><dt>Typical range</dt><dd><span class="price-band">${safe(dish.price)}</span><span class="price-note">${safe(dish.priceNote)} · prices vary</span></dd></div>
+        <div class="detail-row"><dt>Ingredients</dt><dd>${dish.ingredients.map(safe).join(", ")}</dd></div>
+        <div class="detail-row"><dt>Diet &amp; allergens</dt><dd>${dietary}<br />${dish.allergens.map(safe).join(" · ")}</dd></div>
+        <div class="detail-row"><dt>Example restaurant</dt><dd><a class="venue-link" href="${safe(dish.venue.href)}" target="_blank" rel="noreferrer">${safe(dish.venue.name)} <span aria-hidden="true">↗</span></a><br />${safe(dish.venue.place)}</dd></div>
+        <div class="detail-row"><dt>Price range</dt><dd><strong class="price-band">${safe(dish.price)}</strong><small class="price-note">${safe(dish.priceNote)} · prices vary</small></dd></div>
       </dl>
-      <div class="dialog-source">${sources}</div>
-      <p class="dish-excerpt">${safe(dish.note)}</p>
+      <p class="dish-note">${safe(dish.note)}</p><div class="dialog-sources">${sources}</div>
     </div>`;
 }
 
@@ -201,7 +190,20 @@ function openDish(id) {
   if (!dish) return;
   dialogContent.innerHTML = detailMarkup(dish);
   dialog.showModal();
-  document.body.classList.add("dialog-open");
+}
+
+function renderCatalog() {
+  const visible = getVisibleDishes();
+  resultCount.textContent = `${visible.length} ${visible.length === 1 ? "dish" : "dishes"}`;
+  catalog.hidden = visible.length === 0;
+  emptyState.hidden = visible.length > 0;
+  catalog.innerHTML = visible.map((dish, index) => cardMarkup(dish, index, visible.length)).join("");
+}
+
+function render() {
+  renderFilters();
+  renderCatalog();
+  syncUrl();
 }
 
 function showToast(message) {
@@ -212,20 +214,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 1800);
 }
 
-function toggleSaved(id) {
-  const dish = DISHES.find((item) => item.id === id);
-  if (!dish) return;
-  if (savedDishes.has(id)) {
-    savedDishes.delete(id);
-    showToast(`${dish.name} removed from your notebook`);
-  } else {
-    savedDishes.add(id);
-    showToast(`${dish.name} saved to your notebook`);
-  }
-  try { localStorage.setItem("westmount-saved", JSON.stringify([...savedDishes])); } catch { /* local saving is optional */ }
-  render();
-}
-
 categoryFilters.addEventListener("click", (event) => {
   const button = event.target.closest("[data-category]");
   if (!button) return;
@@ -234,36 +222,29 @@ categoryFilters.addEventListener("click", (event) => {
 });
 
 catalog.addEventListener("click", (event) => {
-  const save = event.target.closest("[data-save]");
-  if (save) { event.stopPropagation(); toggleSaved(save.dataset.save); return; }
-  const open = event.target.closest("[data-open]");
-  if (open) openDish(open.dataset.open);
-});
-
-searchInput.addEventListener("input", () => { searchTerm = searchInput.value; render(); });
-veganFilter.addEventListener("click", () => { veganOnly = !veganOnly; render(); });
-savedFilter.addEventListener("click", () => { savedOnly = !savedOnly; render(); });
-document.getElementById("clearFilters").addEventListener("click", () => {
-  activeCategory = "all"; searchTerm = ""; veganOnly = false; savedOnly = false; searchInput.value = ""; render(); searchInput.focus();
+  const button = event.target.closest("[data-open]");
+  if (button) openDish(button.dataset.open);
 });
 dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
-dialog.addEventListener("close", () => document.body.classList.remove("dialog-open"));
 
-const menuToggle = document.querySelector(".menu-toggle");
-menuToggle.addEventListener("click", () => {
-  const open = menuToggle.getAttribute("aria-expanded") !== "true";
-  menuToggle.setAttribute("aria-expanded", String(open));
-  document.querySelector(".main-nav").classList.toggle("is-open", open);
-  menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+searchInput.addEventListener("input", () => { searchTerm = searchInput.value; render(); });
+[cityFilter, dietFilter, priceFilter, sortFilter].forEach((control) => control.addEventListener("change", render));
+document.getElementById("clearFilters").addEventListener("click", () => {
+  activeCategory = "all";
+  searchTerm = "";
+  searchInput.value = "";
+  cityFilter.value = dietFilter.value = priceFilter.value = "all";
+  sortFilter.value = "curated";
+  render();
+  searchInput.focus();
 });
-document.querySelectorAll(".main-nav a").forEach((link) => link.addEventListener("click", () => {
-  menuToggle.setAttribute("aria-expanded", "false");
-  document.querySelector(".main-nav").classList.remove("is-open");
-}));
 document.addEventListener("keydown", (event) => {
-  if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) { event.preventDefault(); searchInput.focus(); }
-  if (event.key === "Escape" && document.activeElement === searchInput) { searchInput.blur(); }
+  if (event.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+    event.preventDefault();
+    searchInput.focus();
+  }
+  if (event.key === "Escape" && document.activeElement === searchInput) searchInput.blur();
 });
 
 render();
