@@ -2,21 +2,36 @@
 
 ## Install or update
 
-1. Open **J Notes.dmg** and drag **J Notes** into **Applications**. Choose **Replace** if you’re updating.
+1. Quit any running copy of J Notes from the menu bar. Open **J Notes.dmg** and drag **J Notes** into **Applications**. Choose **Replace** if you’re updating.
 2. Eject the disk image. Open **J Notes** from Applications and allow access to the Google Drive folder if prompted.
 
-Keep **MP2_1** in its original location. The installed app looks there for **UserData/J Notes.json**. If you moved the folder or copied it to another Mac, [rebuild the installer](BUILD.md) from the new location. 
+Keep **MP2_1** in its original location. The installed app looks there for **UserData/J Notes.json**. If you moved the folder or copied it to another Mac, [rebuild the installer](build_tools/BUILD.md) from the new location.
+
+## First launch of each version
+
+To switch languages, open **Settings → Language** (设置 → 语言) and choose **English** or **简体中文**.
+
+Each new version adds one tutorial sticky next to your existing sheets. Edit or delete it like any other sticky. It won’t come back until a new version runs.
 
 ## Use the desktop tray
 
-- **Create** a sticky or checklist by dragging its icon onto the desktop. Click the icon for automatic placement. If the desktop is empty, opening J Notes creates a sticky.
-- **Write** by clicking inside a sticky. For a checklist, click **Add Item** and press Return for another task. Check a circle to move the task to the bottom. Uncheck it to restore its original position. The × removes a task.
-- **Move** a sheet by dragging its numbered bar. Click the lock to keep it in place.
-- **Customize** a sheet from its top bar. Click the color circle to choose a paper color. Use **−** and **+** beside the font size to adjust that sheet. Click the trash can to delete it after confirmation.
-- **Resize** by dragging any edge or corner. Sheets grow taller as you type or add tasks, then scroll when they reach the available screen height. 
-- **Move the tray** by its six dots. Click the chevron to collapse or expand it. If you lose it, choose **Reset Tray Position** from the menu bar.
-- **Open Settings** with the gear or menu bar icon to change text size, switch between English and 简体中文, or launch at login.
+- Drag a sticky or calendar from the tray, or click its icon. There’s one shared calendar. Closing it keeps your tasks.
+- Click inside a sticky to write. Use the trash can to delete it after confirmation.
+- Drag the top bar to move a window and click the lock to hold its position. Drag any edge or corner to resize. Crowded windows grow vertically, then scroll.
+- Use the color circle to choose paper and **− / +** to change that window’s text size. Changing the size in **Settings** resets all windows to that size.
+- Drag the six dots to move the tray. Click the chevron to collapse it. The menu bar offers **Reset Tray Position** and **Show Calendar**.
+- Open **Settings** from the gear or menu bar to change language or enable quiet launch at login.
+
+## Plan tasks
+
+1. Choose **Month** or **Week** and use the arrows to navigate. Click a day, type a task and press **Save**. The day becomes its due date. Time is optional.
+2. Choose **High** (red), **Mid** (amber) or **Low** (teal, the default). Tasks appear by priority, then time, with untimed tasks last in each group.
+3. For a multi-day bar, select **Start date** and **End date**. Clear **Due date** unless you also want a ◆ deadline. End alone runs from today through the end date, then stays on the end date. Start requires end. Every task needs a due date or an end date.
+4. Drag to another day to change the due date. With no due date, the entire range moves by the same number of days, fixing its start. Within a day, drop above or below the middle of another task to adopt its priority and place yours before or after it.
+5. Click a circle to finish or reopen a task. Finished work moves below active work. The toolbar checkmark hides or shows it. Click a title to edit or delete the task. Hover to read a long title.
 
 ## Your data
 
-J Notes saves automatically. Choose **Open Data Folder** in Settings to find the readable, unencrypted JSON file. Quit J Notes before copying that file as a backup. 
+J Notes automatically saves plain, unencrypted JSON. Choose **Open Data Folder** in Settings. Quit before copying the file for backup.
+
+Before upgrading from 1.x, keep a backup inside **UserData** if you might switch back. Version 2 converts nonempty checklist rows to tasks due on the upgrade day and keeps their completion status. Older versions cannot read the new format.

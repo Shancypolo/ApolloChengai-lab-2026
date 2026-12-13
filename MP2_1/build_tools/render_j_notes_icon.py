@@ -5,6 +5,7 @@ art = Image.new("RGBA", (1024, 1024))
 
 
 def composite(layer, blur, offset):
+    """Layer artwork and its blurred shadow onto the app icon canvas."""
     shadow = Image.new("RGBA", art.size, "#302A29")
     mask = layer.getchannel("A").filter(ImageFilter.GaussianBlur(blur))
     shadow.putalpha(mask.point(lambda a: a*.33))

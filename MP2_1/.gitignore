@@ -4,3 +4,9 @@ UserData/*
 !UserData/.gitkeep
 *.app/
 *.dmg
+.DS_Store
+/tests/
+/development/
+.pytest_cache/
+.mypy_cache/
+*.py[cod]

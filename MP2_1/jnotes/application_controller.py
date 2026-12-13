@@ -9,18 +9,27 @@ import AppKit as A
 import objc
 from ServiceManagement import SMAppService
 
-from jnotes_store import Store, create
-from interface import (Card, ZH, PAPER, INK, SAGE, button, color, label,
+from typing import Optional
+from . import __version__
+from .first_launch_tutorial import TUTORIAL_TEXT, needs_tutorial
+from .json_document_store import Store
+from .desktop_task_calendar import TaskCalendar
+from .calendar_task_editor import TRANSLATIONS
+from .note_and_task_model import Notebook, Sheet, SheetKind, create
+from .window_geometry import Point, available_origin
+from .desktop_sheet_and_tray_views import (Card, ZH, PAPER, INK, SAGE, button, color, label,
                        panel, place, rect, screens, symbol, tray)
 
 
-def data_folder():
+def data_folder() -> Path:
+    """Resolve the build-time UserData location or the folder beside the source package."""
     if getattr(sys, "frozen", False):
         return Path(A.NSBundle.mainBundle().objectForInfoDictionaryKey_("JNDataDirectory"))
-    return Path(__file__).resolve().parent / "UserData"
+    return Path(__file__).resolve().parents[1] / "UserData"
 
 
 def alert(title, details, choices):
+    """Show a native confirmation and return the zero-based index of the chosen button."""
     A.NSApp.activateIgnoringOtherApps_(True)
     box = A.NSAlert.alloc().init()
     box.setMessageText_(title)
@@ -30,8 +39,10 @@ def alert(title, details, choices):
     return box.runModal() - A.NSAlertFirstButtonReturn
 
 
-def login_launch():
+def login_launch() -> bool:
+    """Read the Apple open-application event to distinguish a login item from a manual launch."""
     def code(s):
+        """Convert a four-character Apple event identifier to its integer representation."""
         return int.from_bytes(s.encode("ascii"), "big")
     event = A.NSAppleEventManager.sharedAppleEventManager().currentAppleEvent()
     if event and event.eventID() == code("oapp"):
@@ -41,13 +52,22 @@ def login_launch():
 
 
 class App(A.NSObject):
+    """Coordinate menu commands, desktop sheets, settings and a single shared notebook."""
+    state: Notebook
+    """Shared editable document loaded by the background reader."""
+
+    cards: dict[int, Card]
+    """Active AppKit controllers indexed by reusable sheet number."""
+
     def applicationDidFinishLaunching_(self, notification):
+        """Load the notebook off the main thread so cloud permission prompts cannot block AppKit."""
         self.quiet = login_launch()
         self.pending = Queue()
         self.loading = None
         path = data_folder()
 
         def load():
+            """Send a store or its startup error to the main thread through the queue."""
             try:
                 self.pending.put(Store(path))
             except Exception as error:
@@ -60,6 +80,7 @@ class App(A.NSObject):
             self.performSelector_withObject_afterDelay_("progress:", None, .8)
 
     def progress_(self, sender):
+        """Show a bilingual progress window if folder access takes longer than expected."""
         if hasattr(self, "store"):
             return
         self.loading = A.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
@@ -79,6 +100,7 @@ class App(A.NSObject):
         w.makeKeyAndOrderFront_(None)
 
     def loaded_(self, timer):
+        """Poll the worker result on the main thread and finish startup or explain the failure."""
         if self.pending.empty():
             return
         timer.invalidate()
@@ -95,36 +117,48 @@ class App(A.NSObject):
             A.NSApp.stop_(None)
 
     @objc.python_method
-    def start(self, quiet, store=None):
+    def start(self, quiet: bool, store: Optional[Store] = None) -> None:
+        """Restore sheets and introduce the current version once, suppressing Settings at login."""
         self.store = store or Store(data_folder())
         self.state = self.store.state
         self.cards = {}
+        self.planner = None
         self.timer = self.prefs = self.tools = None
         self.status = A.NSStatusBar.systemStatusBar().statusItemWithLength_(A.NSVariableStatusItemLength)
         self.status.button().setImage_(symbol("note.text", "J Notes", 16))
         self.status.button().setToolTip_("J Notes")
         self.menus()
-        if self.store.raw is None:
-            self.reset()
+        first_launch = self.store.raw is None
+        if first_launch:
+            self.reset(save=False)
         else:
             self.draw_tray()
         for note in self.state["notes"]:
             self.draw(note)
-        if not self.cards:
+        if needs_tutorial(self.state):
+            # The marker and editable sticky are committed in the same JSON write.
+            self.state.setdefault("tutorial_versions", []).append(__version__)
+            self.new("sticky", text=TUTORIAL_TEXT)
+        elif not self.cards:
             self.new("sticky")
+        if self.state["calendar"]["visible"]:
+            self.open_tool("calendar")
         if not quiet:
             self.settings()
 
     @objc.python_method
-    def tr(self, s):
-        return ZH.get(s, s) if self.state["language"] == "zh" else s
+    def tr(self, s: str) -> str:
+        """Translate an interface string using the current language, falling back to English."""
+        return ZH.get(s, TRANSLATIONS.get(s,s)) if self.state["language"] == "zh" else s
 
     @objc.python_method
     def menus(self):
+        """Install localized menu bar actions and native text-editing shortcuts."""
         def actions():
+            """Build a fresh menu for each AppKit owner because menu items cannot share parents."""
             menu = A.NSMenu.alloc().initWithTitle_("J Notes")
             for name, action, key in [
-                    ("New Sticky Note", "sticky:", "n"), ("New To-Do List", "todo:", "N"),
+                    ("New Sticky Note", "sticky:", "n"), ("Show Calendar", "calendarAction:", "N"),
                     ("Reset Tray Position", "resetTray:", ""), ("Settings", "preferences:", ","),
                     ("Quit J Notes", "terminate:", "q")]:
                 if name in ("Reset Tray Position", "Quit J Notes"):
@@ -150,15 +184,18 @@ class App(A.NSObject):
 
     @objc.python_method
     def schedule(self):
+        """Coalesce text edits into one save per quarter second."""
         if self.timer is None:
             self.timer = A.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
                 .25, self, "flush:", None, False)
 
     def flush_(self, timer):
+        """Persist pending edits when the one-shot timer fires."""
         self.save()
 
     @objc.python_method
-    def save(self):
+    def save(self) -> bool:
+        """Flush pending edits and report whether quitting can proceed without data loss."""
         if self.timer:
             self.timer.invalidate()
             self.timer = None
@@ -172,49 +209,45 @@ class App(A.NSObject):
                     return False
 
     @objc.python_method
-    def draw(self, note):
+    def draw(self, note: Sheet) -> None:
+        """Attach one sheet controller to the shared record and display its panel."""
         c = Card.alloc().init()
         self.cards[note["number"]] = c
         c.show(self, note)
 
     @objc.python_method
-    def close_card(self, note):
+    def close_card(self, note: Sheet) -> None:
+        """End editing and release the panel and its callback references, retaining the record."""
         c = self.cards.pop(note["number"])
         c.w.makeFirstResponder_(None)
         c.w.close()
         c.w.setContentView_(None)
-        c.scroller = c.body = c.fields = c.header = c.edges = None
-        c.controls = c.lines = c.row_views = c.add_button = None
+        c.scroller = c.body = c.header = c.edges = None
+        c.controls = None
 
     @objc.python_method
-    def redraw(self, note):
+    def redraw(self, note: Sheet) -> None:
+        """Replace a single sheet after its appearance or lock changes and save it."""
         self.close_card(note)
         self.draw(note)
         self.save()
 
     @objc.python_method
-    def new(self, kind, origin=None):
+    def new(self, kind: SheetKind, origin: Optional[Point] = None, text: str = "") -> None:
+        """Add a sheet at a drop point or the next free position, then save its initial content."""
         if origin is None:
-            left, bottom, width, height = screens()[0]
-            height_needed = 260 if kind == "sticky" else 380
-            positions = [(left+width-284-276*col, bottom+height-height_needed-24-396*row)
-                         for col in range(max(1, int(width//276)))
-                         for row in range(max(1, int(height//396)))]
-            origin = next((p for p in positions if all(
-                p[0]+260 <= n["x"] or p[0] >= n["x"]+n.get("width", 260) or p[1]+height_needed <= n["y"] or
-                p[1] >= n["y"]+n.get("height", 260 if n["kind"] == "sticky" else 380)
-                for n in self.state["notes"])), None)
-            if origin is None:
-                offset = 24*(1+len(self.cards)%8)
-                origin = positions[0][0]-offset, positions[0][1]-offset
+            origin = available_origin(kind, self.state["notes"], screens()[0])
         note = create(self.state, kind, *origin)
+        if kind == "sticky":
+            note["text"] = text
         self.draw(note)
         self.save()
 
     @objc.python_method
-    def delete(self, note):
+    def delete(self, note: Sheet) -> None:
+        """Confirm permanent removal before closing a sheet and freeing its number."""
         t = self.tr
-        title = t("Delete note" if note["kind"] == "sticky" else "Delete list")
+        title = t("Delete note")
         if alert(f'{title} {note["number"]}?', t("This cannot be undone."),
                  [t("Cancel"), t("Delete")]) == 1:
             self.close_card(note)
@@ -222,43 +255,75 @@ class App(A.NSObject):
             self.save()
 
     def sticky_(self, sender):
+        """Create a blank sticky from a menu command."""
         self.new("sticky")
 
-    def todo_(self, sender):
-        self.new("list")
+    @objc.python_method
+    def calendar_size(self):
+        """Clamp the last calendar size to the main display before showing a preview."""
+        state = self.state["calendar"]
+        _, _, width, height = screens()[0]
+        return min(width,max(770,state["width"])), min(height,max(460,state["height"]))
+
+    @objc.python_method
+    def open_tool(self, kind, origin=None):
+        """Create a sticky or reveal the single persistent desktop calendar."""
+        if kind == "sticky":
+            self.new("sticky", origin)
+            return
+        if self.planner is not None and (origin is None or self.planner.model["locked"]):
+            self.planner.w.orderFrontRegardless()
+            return
+        if self.planner is not None:
+            self.planner.close(False)
+        self.planner = TaskCalendar.alloc().init()
+        self.planner.show(self,origin)
+        self.save()
+
+    def calendarAction_(self, sender):
+        """Reveal the task calendar from the menu bar."""
+        self.open_tool("calendar")
 
     @objc.python_method
     def draw_tray(self):
+        """Replace the tray at its stored position using the current language and collapse state."""
         if self.tools:
             self.tools.close()
         self.tools = tray(self)
 
     @objc.python_method
     def collapse(self):
+        """Toggle compact mode and save the new tray state."""
         m = self.state["tray"]
         m["collapsed"] = not m["collapsed"]
         self.draw_tray()
         self.save()
 
     @objc.python_method
-    def reset(self):
+    def reset(self, save: bool = True) -> None:
+        """Center the expanded tray near the bottom, optionally deferring the first save."""
         x, y, width, _ = screens()[0]
         self.state["tray"].update(x=x+(width-236)/2, y=y+24, collapsed=False)
         self.draw_tray()
-        self.save()
+        if save:
+            self.save()
 
     def resetTray_(self, sender):
+        """Restore the tray when the user chooses Reset Tray Position."""
         self.reset()
 
     def closeSettings_(self, sender):
+        """Handle Command-W without closing desktop sheets."""
         if self.prefs and self.prefs.isVisible():
             self.prefs.performClose_(sender)
 
     def preferences_(self, sender):
+        """Bring Settings forward from the menu bar."""
         self.settings()
 
     @objc.python_method
     def settings(self):
+        """Build the language, font and login controls in a reusable normal-level window."""
         t = self.tr
         if self.prefs is None:
             self.prefs = A.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
@@ -297,7 +362,7 @@ class App(A.NSObject):
         switch.setAccessibilityLabel_(t("Launch at login"))
         place(group, switch, (373, 20, 45, 26))
         label(group, t("Font size"), (17, 76, 200, 22), 14, .23)
-        label(group, t("Applies to all notes and lists."), (17, 98, 250, 20), 12, 0, "655F59")
+        label(group, t("Applies to notes and calendar tasks."), (17, 98, 250, 20), 12, 0, "655F59")
         label(group, str(self.state["font"])+" pt", (335, 84, 55, 25), 15)
         step = A.NSStepper.alloc().init()
         step.setMinValue_(12)
@@ -317,7 +382,7 @@ class App(A.NSObject):
         lang.setAccessibilityLabel_(t("Language"))
         group.addSubview_(lang)
         helper = A.NSTextField.wrappingLabelWithString_(t(
-            "Drag either icon from the desktop tray or click it to create a note or list."))
+            "Use the desktop tray to create a sticky or open your task calendar."))
         helper.setTextColor_(color("5D5855"))
         helper.setFont_(A.NSFont.systemFontOfSize_(13))
         place(v, helper, (29, 303, 420, 45))
@@ -332,9 +397,11 @@ class App(A.NSObject):
 
     @objc.python_method
     def folder(self):
+        """Reveal the notebook directory in Finder."""
         A.NSWorkspace.sharedWorkspace().openURL_(A.NSURL.fileURLWithPath_(str(data_folder())))
 
     def login_(self, sender):
+        """Request or revoke login registration and display any macOS error."""
         service = SMAppService.mainAppService()
         ok, err = (service.registerAndReturnError_(None) if sender.state()
                    else service.unregisterAndReturnError_(None))
@@ -343,33 +410,44 @@ class App(A.NSObject):
         self.settings()
 
     def resizeText_(self, sender):
+        """Apply a new global font size and clear individual sheet overrides."""
         self.state["font"] = sender.integerValue()
+        self.state["calendar"]["font"] = self.state["font"]
         for note in self.state["notes"]:
             note.pop("font", None)
         self.refresh()
 
     def language_(self, sender):
+        """Switch the interface language while preserving user-entered text."""
         self.state["language"] = ("en", "zh")[sender.indexOfSelectedItem()]
         self.menus()
         self.refresh()
 
     @objc.python_method
     def refresh(self):
+        """Rebuild all views after a global setting changes."""
         for note in self.state["notes"]:
             self.close_card(note)
             self.draw(note)
         self.draw_tray()
+        if self.planner:
+            self.planner.render()
         self.save()
         self.settings()
 
     def applicationDidChangeScreenParameters_(self, notification):
+        """Refit visible sheets and the tray after a display is added or removed."""
         if hasattr(self, "cards"):
             for note in self.state["notes"]:
                 self.close_card(note)
                 self.draw(note)
             self.draw_tray()
+            if self.planner:
+                self.planner.close(False)
+                self.open_tool("calendar")
 
     def applicationShouldHandleReopen_hasVisibleWindows_(self, app, visible):
+        """Open Settings on reactivation and supply blank paper if all sheets were deleted."""
         if not hasattr(self, "cards"):
             self.quiet = False
             return True
@@ -379,10 +457,12 @@ class App(A.NSObject):
         return True
 
     def applicationShouldTerminate_(self, sender):
+        """Cancel termination if edits could not be saved."""
         return A.NSTerminateNow if not hasattr(self, "state") or self.save() else A.NSTerminateCancel
 
 
-if __name__ == "__main__":
+def run() -> None:
+    """Run the AppKit event loop as a menu bar application."""
     app = A.NSApplication.sharedApplication()
     app.setActivationPolicy_(A.NSApplicationActivationPolicyAccessory)
     delegate = App.alloc().init()
