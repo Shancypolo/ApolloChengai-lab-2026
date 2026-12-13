@@ -21,7 +21,7 @@ Each new version adds one tutorial sticky next to your existing sheets. Edit or 
 
 - Drag a sticky or calendar from the tray, or click its icon. There’s one shared calendar. Closing it keeps your tasks.
 - Click inside a sticky to write. Use the trash can to delete it after confirmation.
-- Drag the top bar to move a window and click the lock to hold its position. Drag any edge or corner to resize. Crowded windows grow vertically, then scroll.
+- Drag the top bar to move a window and click the lock to hold its position. Hover over an edge or corner until the resize arrows appear, then drag. **Settings → Easy resizing** is on by default. Turn it off for narrower drag targets. Crowded windows grow vertically, then scroll.
 - Use the color circle to choose paper and **− / +** to change that window’s text size. Changing the size in **Settings** resets all windows to that size.
 - Drag the six dots to move the tray. Click the chevron to collapse it. The menu bar offers **Reset Tray Position** and **Show Calendar**.
 - Open **Settings** from the gear or menu bar to change language or enable quiet launch at login.
@@ -32,7 +32,7 @@ Each new version adds one tutorial sticky next to your existing sheets. Edit or 
 2. Choose **High** (red), **Mid** (amber) or **Low** (teal, the default). Tasks appear by priority, then time, with untimed tasks last in each group.
 3. For a multi-day bar, select **Start date** and **End date**. Clear **Due date** unless you also want a ◆ deadline. End alone runs from today through the end date, then stays on the end date. Start requires end. Every task needs a due date or an end date.
 4. Drag to another day to change the due date. With no due date, the entire range moves by the same number of days, fixing its start. Within a day, drop above or below the middle of another task to adopt its priority and place yours before or after it.
-5. Click a circle to finish or reopen a task. Finished work moves below active work. The toolbar checkmark hides or shows it. Click a title to edit or delete the task. Hover to read a long title.
+5. Click a circle to finish or reopen a task. Finished tasks stay visible below active tasks. Click a title to edit or delete the task. Hover to read a long title.
 
 ## Your data
 

@@ -8,7 +8,7 @@ import objc
 from .calendar_schedule import (week_rows, week_layout, interval, move_task,
                                 shift_period, forget_order)
 from .calendar_task_editor import edit_task
-from .desktop_sheet_and_tray_views import (Canvas, Handle, ResizeEdge, button, color,
+from .desktop_sheet_and_tray_views import (Canvas, Handle, install_resize_edges, layout_resize_edges, button, color,
     desktop, label, panel, rect, screens, scroll, INK, PAPER, PAPERS, paper_menu, paper_swatch)
 from .window_geometry import fit, grow_frame
 
@@ -111,12 +111,7 @@ class TaskCalendar(A.NSObject):
         self.w.setTitle_(self.tr("Calendar"))
         self.root = self.w.contentView()
         self.canvas = panel(self.root,(0,0,w,h),color(PAPER))
-        self.edges = {}
-        for side in ("l","r","t","b","lt","rt","lb","rb"):
-            edge = ResizeEdge.alloc().initWithFrame_(rect(0,0,5,5))
-            edge.card, edge.side = self, side
-            self.root.addSubview_(edge)
-            self.edges[side] = edge
+        install_resize_edges(self)
         self.render()
         self.w.orderFrontRegardless()
         self.timer = A.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
@@ -238,17 +233,14 @@ class TaskCalendar(A.NSObject):
         self.canvas.setFrame_(rect(0,0,w,h))
         for child in list(self.canvas.subviews()):
             child.removeFromSuperview()
-        edge_rects = [(0,14,6,h-28),(w-6,14,6,h-28),(14,0,w-28,5),(14,h-6,w-28,6),
-                      (0,0,14,14),(w-14,0,14,14),(0,h-14,14,14),(w-14,h-14,14,14)]
-        for edge,box in zip(self.edges.values(),edge_rects):
-            edge.setFrame_(rect(*box))
+        layout_resize_edges(self)
         weeks = week_rows(self.anchor,self.model["view"],self.week_start)
         self.toolbar(weeks,w)
         self.scroll = scroll(self.canvas,(12,92,w-24,h-126))
         self.doc = Canvas.alloc().initWithFrame_(rect(0,0,w-24,h-126))
         self.scroll.setDocumentView_(self.doc)
         self.cells, self.strips = {}, []
-        tasks = [task for task in self.model["tasks"] if self.model["completed"] or not task["done"]]
+        tasks = self.model["tasks"]
         self.col_width = (w-24)/7
         layouts = []
         for days in weeks:
@@ -284,11 +276,10 @@ class TaskCalendar(A.NSObject):
         self.doc.setFrameSize_((w-24,ceil(y)))
         self.doc.scrollPoint_((0,min(old,max(0,y-(h-126)))))
         self.footer(w,h)
-        self.w.resetCursorRects()
 
     @objc.python_method
     def toolbar(self, weeks, w):
-        """Keep period navigation and the completed toggle outside the scrolling grid."""
+        """Keep the calendar controls above the scrolling grid."""
         t = self.tr
         view = self.model["view"]
         bar = panel(self.canvas,(0,0,w,60),color(PAPERS[self.model["paper"]]),cls=Handle)
@@ -301,29 +292,26 @@ class TaskCalendar(A.NSObject):
         else:
             title = (f"{first.month}月{first.day}日 – {last.month}月{last.day}日" if zh else
                      local_date(first,"MMMd")+" – "+local_date(last,"MMMd"))+f"  {last.year}"
-        label(bar,title,(46,16,w-555,31),19 if view=="month" else 16,.34)
-        button(self.canvas,(w-516,14,30,31),t("Previous"),lambda:self.page(-1),"chevron.left",13)
-        button(self.canvas,(w-485,14,30,31),t("Next"),lambda:self.page(1),"chevron.right",13)
-        choices = panel(self.canvas,(w-439,14,146,32),color("FFFFFF",.4),10)
+        label(bar,title,(46,16,w-539,31),19 if view=="month" else 16,.34)
+        button(self.canvas,(w-500,14,30,31),t("Previous"),lambda:self.page(-1),"chevron.left",13)
+        button(self.canvas,(w-469,14,30,31),t("Next"),lambda:self.page(1),"chevron.right",13)
+        choices = panel(self.canvas,(w-423,14,146,32),color("FFFFFF",.4),10)
         for index,mode in enumerate(("month","week")):
             if view==mode:
                 panel(choices,(index*71+3,3,69,26),color(BASE),8)
             b=button(choices,(index*71+2,0,71,32),t(mode.title()),lambda mode=mode:self.change("view",mode))
             b.setFont_(A.NSFont.systemFontOfSize_(13))
         locked = self.model["locked"]
-        button(self.canvas,(w-290,14,28,32),t("Unlock Position" if locked else "Lock Position"),
+        button(self.canvas,(w-270,14,28,32),t("Unlock Position" if locked else "Lock Position"),
                lambda:self.change("locked",not locked),"lock.fill" if locked else "lock.open")
-        self.swatch = button(self.canvas,(w-262,14,28,32),t("Paper Color"),self.choose_color)
+        self.swatch = button(self.canvas,(w-238,14,28,32),t("Paper Color"),self.choose_color)
         self.swatch.setImage_(paper_swatch(self.model["paper"],True))
         self.swatch.setImagePosition_(A.NSImageOnly)
-        group = panel(self.canvas,(w-231,17,72,26),color("FFFFFF",.46),9)
+        group = panel(self.canvas,(w-203,17,72,26),color("FFFFFF",.46),9)
         label(group,str(self.size),(22,5,28,18),12,.25,INK,True).setAccessibilityLabel_(t("Font size"))
         for x,delta,title,icon in [(0,-1,"Smaller Text","minus"),(48,1,"Larger Text","plus")]:
             b=button(group,(x,0,24,26),t(title),lambda delta=delta:self.font(delta),icon,13)
             b.setEnabled_(12 <= self.size+delta <= 24)
-        completed = self.model["completed"]
-        button(self.canvas,(w-157,14,32,32),t("Hide completed" if completed else "Show completed"),
-               lambda:self.change("completed",not completed),"checkmark.circle.fill" if completed else "circle",16)
         box = panel(self.canvas,(w-122,13,107,34),color("58694D"),11)
         b = button(box,(0,0,107,34),t("Add Task"),lambda:self.edit(self.anchor.isoformat()))
         b.setAttributedTitle_(A.NSAttributedString.alloc().initWithString_attributes_(

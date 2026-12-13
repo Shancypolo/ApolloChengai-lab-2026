@@ -12,6 +12,8 @@ INK = "3F3A38"
 PAPER = "F5F2ED"
 SAGE = "68785B"
 ZH = {
+    "Easy resizing": "轻松调整大小",
+    "Wider drag targets along edges and corners.": "扩大边缘和角落的拖动范围。",
     "Settings": "设置", "Sticky Note": "便签", "Calendar": "日历",
     "New Sticky Note": "新建便签", "Show Calendar": "显示日历",
     "Quit J Notes": "退出 J Notes", "Reset Tray Position": "重置工具栏位置",
@@ -316,23 +318,101 @@ def scroll(parent, bounds):
     return s
 
 
+@lru_cache(maxsize=8)
+def resize_cursor(side):
+    """Select the Mac's two-way resize arrows for an edge or a corner."""
+    if hasattr(A.NSCursor, "frameResizeCursorFromPosition_inDirections_"):
+        # AppKit assigns one bit per side. Combining two sides selects a corner.
+        positions = {"t": 1, "l": 2, "b": 4, "r": 8}
+        position = sum(positions[letter] for letter in side)
+        return A.NSCursor.frameResizeCursorFromPosition_inDirections_(position, 3)
+
+    # Earlier macOS versions offer only horizontal and vertical resize cursors.
+    if len(side) == 2:
+        name = "arrow.up.left.and.arrow.down.right" if side in ("lt", "rb") else "arrow.up.right.and.arrow.down.left"
+        image = symbol(name, "Resize", 17)
+        if image:
+            size = image.size()
+            return A.NSCursor.alloc().initWithImage_hotSpot_(image, (size.width/2, size.height/2))
+    if side in ("l", "r"):
+        return A.NSCursor.resizeLeftRightCursor()
+    return A.NSCursor.resizeUpDownCursor()
+
+
+def install_resize_edges(card):
+    """Add the same eight invisible handles above the content of either window."""
+    card.w.setAcceptsMouseMovedEvents_(True)
+    card.edges = {}
+    for side in ("l", "r", "t", "b", "lt", "rt", "lb", "rb"):
+        edge = ResizeEdge.alloc().initWithFrame_(rect(0, 0, 1, 1))
+        edge.card, edge.side = card, side
+        edge.pointer = resize_cursor(side)
+        edge.dragging = False
+        card.w.contentView().addSubview_(edge)
+        card.edges[side] = edge
+
+        # Desktop panels often have no keyboard focus. Track hover even then.
+        # AppKit only accepts cursorUpdate in an active app, so use two areas.
+        hover = A.NSTrackingActiveAlways | A.NSTrackingMouseEnteredAndExited | A.NSTrackingMouseMoved
+        cursor = A.NSTrackingActiveInActiveApp | A.NSTrackingCursorUpdate
+        for mode in (hover, cursor):
+            area = A.NSTrackingArea.alloc().initWithRect_options_owner_userInfo_(
+                A.NSZeroRect, mode | A.NSTrackingInVisibleRect, edge, None)
+            edge.addTrackingArea_(area)
+
+
+def layout_resize_edges(card):
+    """Keep hover and click targets identical, leaving room for toolbar buttons."""
+    _, _, width, height = card.frame()
+    if card.owner.state.get("easy_resize", True):
+        side, top, bottom, corner = 11, 9, 12, 24
+    else:
+        side, top, bottom, corner = 6, 5, 6, 14
+
+    # The top corners stay shallow so they don't cover Lock and Delete.
+    frames = {
+        "lt": (0, 0, corner, top),
+        "t": (corner, 0, width-2*corner, top),
+        "rt": (width-corner, 0, corner, top),
+        "l": (0, top, side, height-top-corner),
+        "r": (width-side, top, side, height-top-corner),
+        "lb": (0, height-corner, corner, corner),
+        "b": (corner, height-bottom, width-2*corner, bottom),
+        "rb": (width-corner, height-corner, corner, corner),
+    }
+    for name, frame in frames.items():
+        card.edges[name].setFrame_(rect(*frame))
+
+
 class ResizeEdge(Canvas):
-    """A narrow hit target inside a transparent, borderless panel."""
+    """Keep the resize arrow visible from first hover through release."""
     def acceptsFirstMouse_(self, event):
-        """Allow interaction on the first click even when another app is active."""
+        """Allow the first click to start a drag even in an inactive panel."""
         return True
 
-    def resetCursorRects(self):
-        """Choose a resize cursor according to which edge the pointer enters."""
-        cursor = A.NSCursor.resizeLeftRightCursor() if self.side in ("l", "r") else A.NSCursor.resizeUpDownCursor()
-        if len(self.side) == 2:
-            cursor = A.NSCursor.crosshairCursor()
-        self.addCursorRect_cursor_(self.bounds(), cursor)
+    def cursorUpdate_(self, event):
+        """Respond to AppKit's request for the current pointer."""
+        self.pointer.set()
+
+    def mouseEntered_(self, event):
+        """Show the resize arrow before the user clicks."""
+        self.pointer.set()
+
+    def mouseMoved_(self, event):
+        """Reassert the arrow if a nearby text field changed it."""
+        self.pointer.set()
+
+    def mouseExited_(self, event):
+        """Leave other views free to choose their own cursor after hover."""
+        if not self.dragging and A.NSCursor.currentCursor() == self.pointer:
+            A.NSCursor.arrowCursor().set()
 
     def mouseDown_(self, event):
         """Snapshot the original frame and screen bounds at the start of resizing."""
         self.window().orderFrontRegardless()
         self.start = A.NSEvent.mouseLocation()
+        self.dragging = True
+        self.pointer.set()
         self.original = self.card.frame()
         self.bounds_at_start = self.card.screen()
 
@@ -343,9 +423,16 @@ class ResizeEdge(Canvas):
                         round(point.y-self.start.y), self.bounds_at_start,
                         getattr(self.card,"minimum_size",(234,140)))
         self.card.resize(frame)
+        self.pointer.set()
 
     def mouseUp_(self, event):
         """Persist dimensions after the user releases the resize handle."""
+        self.dragging = False
+        point = self.convertPoint_fromView_(self.window().mouseLocationOutsideOfEventStream(), None)
+        if A.NSPointInRect(point, self.bounds()):
+            self.pointer.set()
+        else:
+            self.mouseExited_(event)
         self.card.owner.save()
 
 
@@ -398,12 +485,7 @@ class Card(A.NSObject):
         self.controls[3].setEnabled_(self.size < 24)
         self.editor(width, height)
         self.fold = fold(v, width, height, 36)
-        self.edges = {}
-        for side in ("l", "r", "t", "b", "lt", "rt", "lb", "rb"):
-            edge = ResizeEdge.alloc().initWithFrame_(rect(0, 0, 5, 5))
-            edge.card, edge.side = self, side
-            v.addSubview_(edge)
-            self.edges[side] = edge
+        install_resize_edges(self)
         self.layout()
         self.w.orderFrontRegardless()
 
@@ -446,13 +528,7 @@ class Card(A.NSObject):
         self.text.setMinSize_((0, h-66))
         self.text.setFrameSize_((w-22, max(h-66, self.text.frame().size.height)))
         self.text.sizeToFit()
-        bounds = [(0, 14, 6, h-28), (w-6, 14, 6, h-28),
-                  (14, 0, w-28, 5), (14, h-6, w-28, 6),
-                  (0, 0, 14, 14), (w-14, 0, 14, 14),
-                  (0, h-14, 14, 14), (w-14, h-14, 14, 14)]
-        for edge, box in zip(self.edges.values(), bounds):
-            edge.setFrame_(rect(*box))
-        self.w.resetCursorRects()
+        layout_resize_edges(self)
 
     @objc.python_method
     def grow(self):

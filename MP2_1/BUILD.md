@@ -1,5 +1,16 @@
 # Building J Notes
 
+## VS Code and AppKit
+
+Open **MP2_1** directly with **File → Open Folder** so VS Code reads this folder’s settings. The project uses a local Python 3.9 environment. On a fresh checkout, create it from inside MP2_1.
+
+```sh
+/usr/bin/python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+If VS Code previously selected system Python, run **Python: Select Interpreter** from the Command Palette and choose `.venv/bin/python`. The `pyobjc-framework-Cocoa` package provides `AppKit`. Verify it with `.venv/bin/python -c "import AppKit; print(AppKit.__file__)"`.
+
 ## Build and verification
 
 From **MP2_1** on an Apple silicon Mac with Python 3.9 and Apple Command Line Tools, run the following in Terminal.
@@ -30,7 +41,7 @@ Open **MP2_1** in VS Code. Python docstrings describe classes and functions, and
 - `jnotes/json_document_store.py` handles locking, validation and atomic saves.
 - `jnotes/first_launch_tutorial.py` supplies the first sticky for each version. Change the release number in `jnotes/__init__.py` and increment the build number in the packaging script when releasing.
 
-After installing the build dependencies, run `source configure_python_environment.sh` and then `python3 -m jnotes` from MP2_1 to use the real notebook. For a disposable notebook, use `python3 tests/launch_isolated_visual_session.py` when local tests are available.
+Run `.venv/bin/python -m jnotes` from MP2_1 to use the real notebook. For a disposable notebook, use `PYTHONPATH=. .venv/bin/python tests/launch_isolated_visual_session.py` when local tests are available.
 
 ## Follow a sticky edit in VS Code
 
@@ -48,5 +59,5 @@ For a calendar example, start with `TaskCalendar.edit` in `desktop_task_calendar
 - [Stickies](https://support.apple.com/en-gb/guide/stickies/stk34871/mac) and [DeskMemo](https://apps.apple.com/us/app/deskmemo/id6755623548) informed paper colors and locking.
 - [PyObjC](https://pyobjc.readthedocs.io/en/latest/core/intro.html) exposes AppKit to Python. [Core Graphics window levels](https://developer.apple.com/documentation/coregraphics/cgwindowlevelkey) and [Service Management](https://developer.apple.com/documentation/servicemanagement/smappservice/mainapp) provide native stacking and login integration.
 
-- [Todoist calendar layouts](https://www.todoist.com/help/todoist/features/use-the-calendar-layout-in-todoist-lPHRQTu0o) informed the month and week views, priority accents and completed-task visibility.
+- [Todoist calendar layouts](https://www.todoist.com/help/todoist/features/use-the-calendar-layout-in-todoist-lPHRQTu0o) informed the month and week views, priority accents and task placement.
 - [TickTick](https://help.ticktick.com/articles/7055792921664028672) and [Readdle Calendars](https://support.readdle.com/calendars/quick-start-with-tasks/how-to-create-a-new-task) informed drag scheduling. J Notes creates tasks directly on days.

@@ -19,6 +19,7 @@ class CalendarState(TypedDict):
     """A date maps to task IDs in the order chosen by dragging on that day."""
     visible: bool
     completed: bool
+    """Always true so earlier 2.0 builds can still read the notebook."""
     view: str
     x: float
     y: float
@@ -34,6 +35,10 @@ def empty_calendar() -> CalendarState:
 
 def upgrade(data: dict) -> None:
     """Import legacy rows once on the upgrade date without touching sticky text."""
+    if data.get("version") == 2:
+        # Older builds let users hide finished tasks. All tasks are visible now.
+        data["calendar"]["completed"] = True
+        return
     if data.get("version") != 1:
         return
     calendar = empty_calendar()
@@ -78,14 +83,16 @@ class Sheet(SheetOptions):
     paper: str
 
 
-class ReleaseHistory(TypedDict, total=False):
-    """Older notebooks have no history until the first tutorial-aware release."""
+class OptionalPreferences(TypedDict, total=False):
+    """Older notebooks can omit these preferences and use the defaults."""
 
+    easy_resize: bool
+    """Older notebooks use the wider resize targets by default."""
     tutorial_versions: list[str]
     """Versions already introduced, independent of whether their notes still exist."""
 
 
-class Notebook(ReleaseHistory):
+class Notebook(OptionalPreferences):
     """The complete JSON document, including preferences shared by all sheets."""
 
     version: int
@@ -130,6 +137,7 @@ def validate(data: Notebook) -> None:
         """Check that both screen coordinates are finite and within plausible bounds."""
         return all(isinstance(obj[k], (float, int)) and abs(obj[k]) < 1e7 for k in ("x", "y"))
     if (data["version"] != 2 or data["language"] not in ("en", "zh")
+            or not isinstance(data.get("easy_resize", True), bool)
             or data["font"] not in range(12, 25) or not position(data["tray"])
             or not isinstance(data["tray"]["collapsed"], bool)
             or not isinstance(data["notes"], list)):

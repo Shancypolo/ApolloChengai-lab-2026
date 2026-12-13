@@ -6,7 +6,6 @@ from .calendar_schedule import make_task
 
 TRANSLATIONS = {
     "Calendar":"日历", "Today":"今天", "Month":"月", "Week":"周",
-    "Show completed":"显示已完成",
     "High":"高", "Mid":"中", "Low":"低", "Add Task":"添加任务", "Edit Task":"编辑任务",
     "Task":"任务", "Due date":"截止日期", "Time":"时间", "Priority":"优先级",
     "Start date":"开始日期", "End date":"结束日期", "Save":"保存", "Completed":"已完成",
@@ -14,7 +13,7 @@ TRANSLATIONS = {
     "End must be on or after start.":"结束日期不能早于开始日期。",
     "Delete task?":"删除任务？", "Close Calendar":"关闭日历", "Previous":"上一个",
     "Next":"下一个",
-    "Click a day to add a task":"点按日期添加任务", "Hide completed":"隐藏已完成",
+    "Click a day to add a task":"点按日期添加任务",
     "An end date alone starts today.":"只选结束日期时，从今天开始。",
     "Choose an end date for this start.":"设置开始日期后，请选择结束日期。",
     "Choose at least one date.":"请至少选择一个日期。", "Due":"截止",

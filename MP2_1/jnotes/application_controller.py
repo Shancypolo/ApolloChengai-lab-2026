@@ -18,7 +18,7 @@ from .calendar_task_editor import TRANSLATIONS
 from .note_and_task_model import Notebook, Sheet, SheetKind, create
 from .window_geometry import Point, available_origin
 from .desktop_sheet_and_tray_views import (Card, ZH, PAPER, INK, SAGE, button, color, label,
-                       panel, place, rect, screens, symbol, tray)
+                       panel, place, rect, screens, symbol, tray, layout_resize_edges)
 
 
 def data_folder() -> Path:
@@ -329,7 +329,7 @@ class App(A.NSObject):
         t = self.tr
         if self.prefs is None:
             self.prefs = A.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
-                rect(0, 0, 478, 414), A.NSWindowStyleMaskTitled | A.NSWindowStyleMaskClosable |
+                rect(0, 0, 478, 478), A.NSWindowStyleMaskTitled | A.NSWindowStyleMaskClosable |
                 A.NSWindowStyleMaskMiniaturizable | A.NSWindowStyleMaskFullSizeContentView,
                 A.NSBackingStoreBuffered, False)
             self.prefs.setTitlebarAppearsTransparent_(True)
@@ -340,7 +340,7 @@ class App(A.NSObject):
             self.prefs.center()
         w = self.prefs
         w.setTitle_("J Notes  ·  "+t("Settings"))
-        v = panel(None, (0, 0, 478, 414), color(PAPER))
+        v = panel(None, (0, 0, 478, 478), color(PAPER))
         w.setContentView_(v)
         icon = A.NSImageView.alloc().init()
         icon.setImageScaling_(A.NSImageScaleProportionallyUpOrDown)
@@ -349,8 +349,8 @@ class App(A.NSObject):
         label(v, "J Notes", (229, 16, 220, 34), 25, A.NSFontWeightSemibold)
         for i, hex_value in enumerate(("DECEBC", "CEB8B4", "A3B18A", "B0B7C6")):
             panel(v, (231+i*29, 56, 22, 20), color(hex_value), 5)
-        group = panel(v, (22, 99, 434, 188), color("FFFFFF", .83), 16)
-        for y in (64, 128):
+        group = panel(v, (22, 99, 434, 252), color("FFFFFF", .83), 16)
+        for y in (64, 128, 188):
             panel(group, (16, y, 402, 1), color(INK, .1))
         label(group, t("Launch at login"), (17, 11, 320, 21), 14, .23)
         service = SMAppService.mainAppService()
@@ -383,14 +383,23 @@ class App(A.NSObject):
         lang.setAction_("language:")
         lang.setAccessibilityLabel_(t("Language"))
         group.addSubview_(lang)
+        label(group, t("Easy resizing"), (17, 199, 320, 21), 14, .23)
+        label(group, t("Wider drag targets along edges and corners."),
+              (17, 222, 350, 20), 12, 0, "655F59")
+        resize_switch = A.NSSwitch.alloc().init()
+        resize_switch.setState_(int(self.state.get("easy_resize", True)))
+        resize_switch.setTarget_(self)
+        resize_switch.setAction_("easyResize:")
+        resize_switch.setAccessibilityLabel_(t("Easy resizing"))
+        place(group, resize_switch, (373, 207, 45, 26))
         helper = A.NSTextField.wrappingLabelWithString_(t(
             "Use the desktop tray to create a sticky or open your task calendar."))
         helper.setTextColor_(color("5D5855"))
         helper.setFont_(A.NSFont.systemFontOfSize_(13))
-        place(v, helper, (29, 303, 420, 45))
+        place(v, helper, (29, 367, 420, 45))
         for x, title, action in [(22, "Reset Tray Position", self.reset),
                                  (246, "Open Data Folder", self.folder)]:
-            b = button(v, (x, 354, 210, 36), t(title), action)
+            b = button(v, (x, 418, 210, 36), t(title), action)
             b.setBordered_(True)
             b.setBezelStyle_(A.NSBezelStyleRounded)
             b.setFont_(A.NSFont.systemFontOfSize_(13))
@@ -410,6 +419,15 @@ class App(A.NSObject):
         if not ok:
             alert(self.tr("Could not update login item"), str(err.localizedDescription()), ["OK"])
         self.settings()
+
+    def easyResize_(self, sender):
+        """Change every handle immediately without interrupting a text edit."""
+        self.state["easy_resize"] = bool(sender.state())
+        for card in self.cards.values():
+            layout_resize_edges(card)
+        if self.planner:
+            layout_resize_edges(self.planner)
+        self.save()
 
     def resizeText_(self, sender):
         """Apply a new global font size and clear individual sheet overrides."""

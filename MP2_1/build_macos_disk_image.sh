@@ -29,7 +29,7 @@ path = Path(".build/volume/dist/J Notes.app/Contents/Info.plist")
 info = plistlib.loads(path.read_bytes())
 info.update(LSUIElement=True, LSMinimumSystemVersion="13.0", CFBundleShortVersionString=__version__,
             NSFileProviderDomainUsageDescription="J Notes reads and saves notes and settings only in MP2_1/UserData in Google Drive.",
-            CFBundleVersion="8", CFBundleDisplayName="J Notes", NSHighResolutionCapable=True,
+            CFBundleVersion="10", CFBundleDisplayName="J Notes", NSHighResolutionCapable=True,
             CFBundleLocalizations=["en", "zh-Hans"], JNDataDirectory=str(Path("UserData").resolve()))
 path.write_bytes(plistlib.dumps(info))
 PY
