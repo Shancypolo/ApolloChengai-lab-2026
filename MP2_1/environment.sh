@@ -1,0 +1,1 @@
+export PYTHONPATH="$PWD/.build/deps" PYTHONDONTWRITEBYTECODE=1 PYINSTALLER_CONFIG_DIR="$PWD/.build/cache" TMPDIR="$PWD/.build/tmp"

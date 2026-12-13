@@ -1,0 +1,6 @@
+pyobjc-core==11.1
+pyobjc-framework-Cocoa==10.3.2
+pyobjc-framework-ServiceManagement==10.3.2
+pyinstaller==6.22.3
+pillow==11.3.0
+pyobjc-framework-Quartz==10.3.2
