@@ -52,10 +52,17 @@ def validate_task(task: CalendarTask) -> None:
 
 def interval(task: CalendarTask, today=None) -> tuple[str, str]:
     """Resolve a planning range at display time so an implicit start tracks today."""
-    start, end, due = task["start"], task["end"], task["due"]
-    if end and not start:
-        start = min(end, (today or date.today()).isoformat())
-    return start or due, end or due
+    if not task["end"]:
+        # A deadline without a range appears on just one day.
+        return task["due"], task["due"]
+
+    if task["start"]:
+        return task["start"], task["end"]
+
+    # An end-only task starts today. After it expires, keep it on its last day.
+    current_day = (today or date.today()).isoformat()
+    first_day = min(current_day, task["end"])
+    return first_day, task["end"]
 
 
 def visible_on(task: CalendarTask, day: str) -> bool:
@@ -78,18 +85,38 @@ def week_rows(anchor: date, view: str, first_weekday: int = 0) -> list[list[date
     return [[start+timedelta(days=n) for n in range(7)]]
 
 
+def task_sort_key(task: CalendarTask) -> tuple[bool, int, str]:
+    """Sort unfinished tasks first, then by priority, then by time."""
+    priority_number = PRIORITIES.index(task["priority"])
+    # Every real time comes before this placeholder. It is never saved.
+    sorting_time = task["time"] or "24:00"
+    return task["done"], priority_number, sorting_time
+
+
 def sorted_tasks(tasks, day: str, manual: dict) -> list[CalendarTask]:
-    """Preserve priority boundaries and apply explicit day order within each priority."""
-    group = [t for t in tasks if visible_on(t, day)]
-    group.sort(key=lambda t: (t["done"], PRIORITIES.index(t["priority"]), t["time"] or "24:00"))
-    ranks = {key: i for i, key in enumerate(manual.get(day, []))}
-    # Keep new timed tasks in their ordinary slots while reordering known peers.
-    for done, priority in {(t["done"], t["priority"]) for t in group}:
-        slots = [i for i,t in enumerate(group) if t["done"] == done and t["priority"] == priority and t["id"] in ranks]
-        ordered = sorted((group[i] for i in slots), key=lambda t: ranks[t["id"]])
-        for index, task in zip(slots, ordered):
-            group[index] = task
-    return group
+    """Return a new list for one day without rearranging the saved task list."""
+    rows = [task for task in tasks if visible_on(task, day)]
+    rows.sort(key=task_sort_key)
+    if day not in manual:
+        return rows
+
+    # Each group can be rearranged independently. A low priority task can
+    # never jump ahead of a high priority task just because it was dragged.
+    saved_order = manual[day]
+    position = {task_id: index for index, task_id in enumerate(saved_order)}
+    groups = {}
+    for index, task in enumerate(rows):
+        if task["id"] in position:
+            group = (task["done"], task["priority"])
+            groups.setdefault(group, []).append(index)
+
+    # Only refill previously dragged positions. New tasks keep their time slots.
+    for indexes in groups.values():
+        dragged = [rows[index] for index in indexes]
+        dragged.sort(key=lambda task: position[task["id"]])
+        for index, task in zip(indexes, dragged):
+            rows[index] = task
+    return rows
 
 
 def forget_order(manual: dict, task_id: str) -> None:
@@ -106,13 +133,15 @@ def reschedule(task: CalendarTask, source: str, target: str) -> None:
         raise ValueError("Choose at least one date.")
     if task["due"]:
         task["due"] = target
-    else:
-        delta = date.fromisoformat(target)-date.fromisoformat(source)
-        moved = {key: (date.fromisoformat(task[key])+delta).isoformat()
-                 for key in ("start", "end") if task[key]}
-        if not task["start"] and task["end"]:
-            moved["start"] = (date.fromisoformat(interval(task)[0])+delta).isoformat()
-        task.update(moved)
+        return
+
+    # Moving a three-day task by two days moves both ends by two days.
+    first_day, last_day = interval(task)
+    distance = date.fromisoformat(target) - date.fromisoformat(source)
+    new_start = date.fromisoformat(first_day) + distance
+    new_end = date.fromisoformat(last_day) + distance
+    task["start"] = new_start.isoformat()
+    task["end"] = new_end.isoformat()
 
 
 def move_task(calendar, task: CalendarTask, source: str, target: str, peer=None, after=False) -> None:
@@ -124,10 +153,17 @@ def move_task(calendar, task: CalendarTask, source: str, target: str, peer=None,
         return
     if peer is task:
         return
-    ordered = [row for row in sorted_tasks(calendar["tasks"], target, manual) if row is not task and row["done"] == task["done"]]
+    # Remove the moving row before finding its new position.
+    ordered = []
+    for row in sorted_tasks(calendar["tasks"], target, manual):
+        if row is not task and row["done"] == task["done"]:
+            ordered.append(row)
+
     if peer in ordered:
         task["priority"] = peer["priority"]
-        index = ordered.index(peer) + int(after)
+        index = ordered.index(peer)
+        if after:
+            index += 1
     else:
         index = len(ordered)
         if ordered:
@@ -145,7 +181,10 @@ def week_layout(tasks, days, manual):
     """
     day_keys = [d.isoformat() for d in days]
     columns = [sorted_tasks(tasks, day, manual) for day in day_keys]
-    bars, previous, dependencies = [], {}, {}
+    # Each bar contains [task, first column, last column, row number].
+    bars = []
+    previous = {}  # Task ID to bar index in the previous day.
+    dependencies = {}  # Bar index to the bars that must appear above it.
     for col, entries in enumerate(columns):
         current = {}
         prior = None
@@ -165,11 +204,21 @@ def week_layout(tasks, days, manual):
             prior = index
         previous = current
     try:
-        for i in TopologicalSorter(dependencies).static_order():
-            bars[i][3] = max((bars[j][3]+1 for j in dependencies[i]),default=0)
+        # Place each bar after the bars above it have received row numbers.
+        for index in TopologicalSorter(dependencies).static_order():
+            row = 0
+            for above in dependencies[index]:
+                row = max(row, bars[above][3] + 1)
+            bars[index][3] = row
     except CycleError:
-        middle = len(days)//2
-        n,left = week_layout(tasks,days[:middle],manual)
-        m,right = week_layout(tasks,days[middle:],manual)
-        return max(n,m), left+[[t,a+middle,b+middle,r] for t,a,b,r in right]
-    return max((row[3]+1 for row in bars),default=0), bars
+        # For example, Monday puts A above B and Tuesday puts B above A.
+        # Split the week so each half can honor its own order.
+        middle = len(days) // 2
+        left_count, left = week_layout(tasks, days[:middle], manual)
+        right_count, right = week_layout(tasks, days[middle:], manual)
+        for task, first, last, row in right:
+            left.append([task, first + middle, last + middle, row])
+        return max(left_count, right_count), left
+
+    row_count = max((bar[3] + 1 for bar in bars), default=0)
+    return row_count, bars

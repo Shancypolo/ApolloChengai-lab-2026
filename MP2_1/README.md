@@ -1,11 +1,15 @@
 # J Notes
 
+J Notes keeps sticky notes and a task calendar on your Mac desktop.
+
+[Open the installer](J%20Notes.dmg) · [Build from source](BUILD.md)
+
 ## Install or update
 
 1. Quit any running copy of J Notes from the menu bar. Open **J Notes.dmg** and drag **J Notes** into **Applications**. Choose **Replace** if you’re updating.
 2. Eject the disk image. Open **J Notes** from Applications and allow access to the Google Drive folder if prompted.
 
-Keep **MP2_1** in its original location. The installed app looks there for **UserData/J Notes.json**. If you moved the folder or copied it to another Mac, [rebuild the installer](build_tools/BUILD.md) from the new location.
+Keep **MP2_1** in its original location. The installed app looks there for **UserData/J Notes.json**. If you moved the folder or copied it to another Mac, [rebuild the installer](BUILD.md) from the new location.
 
 ## First launch of each version
 

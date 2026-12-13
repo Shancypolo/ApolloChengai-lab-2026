@@ -3,10 +3,23 @@ __pycache__/
 UserData/*
 !UserData/.gitkeep
 *.app/
-*.dmg
 .DS_Store
 /tests/
-/development/
 .pytest_cache/
 .mypy_cache/
 *.py[cod]
+
+# Local design comparisons and review notes
+/Checks.md
+/calendar_chinese.png
+/calendar_compact.png
+/calendar_month.png
+/calendar_week.png
+/desktop_creation_tray.png
+/editor.png
+/first_launch_tutorial.png
+/generated_design_reference.png
+/settings_english.png
+/settings_simplified_chinese.png
+/sticky_note_example.png
+/requirements_review.md

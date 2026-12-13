@@ -1,8 +1,8 @@
 #!/bin/zsh
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")"
 mkdir -p .build/tmp .build/image UserData
-source build_tools/configure_python_environment.sh
+source ./configure_python_environment.sh
 mount="$PWD/.build/volume"
 mkdir -p "$mount"
 hdiutil create -ov -size 200m -fs HFS+ -volname JNotesBuild .build/workspace.dmg
@@ -10,9 +10,8 @@ hdiutil attach -nobrowse -mountpoint "$mount" .build/workspace.dmg
 trap 'hdiutil detach "$mount"' EXIT
 export PYINSTALLER_CONFIG_DIR="$mount/cache"
 if [[ ! -d .build/deps/PyInstaller ]]; then
-  python3 -m pip install --disable-pip-version-check --no-cache-dir --target .build/deps -r build_tools/requirements.txt
+  python3 -m pip install --disable-pip-version-check --no-cache-dir --target .build/deps -r requirements.txt
 fi
-python3 build_tools/render_j_notes_icon.py
 if [[ -f tests/test_note_storage_and_window_layout.py ]]; then
   python3 -m unittest discover -s tests -v
   python3 tests/capture_and_verify_native_windows.py
@@ -20,7 +19,7 @@ if [[ -f tests/test_note_storage_and_window_layout.py ]]; then
   python3 tests/exercise_desktop_controls.py
   python3 tests/verify_versioned_tutorial.py
 fi
-python3 -m PyInstaller --noconfirm --windowed --name "J Notes" --workpath .build/work --specpath .build --distpath .build/volume/dist --icon "$PWD/.build/JNotes.icns" --osx-bundle-identifier com.apollocheng.jnotes --paths "$PWD" jnotes/__main__.py
+python3 -m PyInstaller --noconfirm --windowed --name "J Notes" --workpath .build/work --specpath .build --distpath .build/volume/dist --icon "$PWD/JNotes.icns" --add-data "$PWD/jnotes/*@2x.png:jnotes" --osx-bundle-identifier com.apollocheng.jnotes --paths "$PWD" jnotes/__main__.py
 app=".build/volume/dist/J Notes.app"
 python3 - <<'PY'
 import plistlib

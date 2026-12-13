@@ -5,12 +5,16 @@
 From **MP2_1** on an Apple silicon Mac with Python 3.9 and Apple Command Line Tools, run the following in Terminal.
 
 ```sh
-./build_tools/build_macos_disk_image.sh
+./build_macos_disk_image.sh
 ```
 
-The script installs dependencies under `.build`, builds the icon, bundles Python and PyObjC, checks the local signature and verifies `J Notes.dmg`. It mounts a temporary HFS+ volume under `.build` so cloud file metadata stays out of the signature. The installer remembers the absolute path to this checkout’s UserData directory.
+The script installs dependencies under `.build`, copies the saved icons, bundles Python and PyObjC, checks the local signature and verifies `J Notes.dmg`. It mounts a temporary HFS+ volume under `.build` so cloud file metadata stays out of the signature. The installer remembers the absolute path to this checkout’s UserData directory.
 
-When the local `tests` folder is present, the script runs unit tests, isolated AppKit checks and version upgrade tests before packaging. The tests require a signed-in graphical Mac session. Tests and design comparisons are local development materials excluded from Git. Building from a checkout without those folders skips these checks.
+When the local `tests` folder is present, the script runs unit tests, isolated AppKit checks and version upgrade tests before packaging. The tests require a signed-in graphical Mac session. Tests and design comparisons are local development materials excluded from Git. Building from a checkout without the tests folder skips these checks.
+
+## Icons
+
+The build uses `JNotes.icns` directly. The color circles, dropdowns and folded corner are saved as Retina PNGs beside the Python files in `jnotes`. Replace the corresponding image and rebuild to change its appearance. Preserve the filenames and dimensions. The other buttons use built-in macOS symbols.
 
 ## Source guide
 
@@ -26,7 +30,16 @@ Open **MP2_1** in VS Code. Python docstrings describe classes and functions, and
 - `jnotes/json_document_store.py` handles locking, validation and atomic saves.
 - `jnotes/first_launch_tutorial.py` supplies the first sticky for each version. Change the release number in `jnotes/__init__.py` and increment the build number in the packaging script when releasing.
 
-After installing the build dependencies, run `source build_tools/configure_python_environment.sh` and then `python3 -m jnotes` from MP2_1 to use the real notebook. For a disposable notebook, use `python3 tests/launch_isolated_visual_session.py` when local tests are available.
+After installing the build dependencies, run `source configure_python_environment.sh` and then `python3 -m jnotes` from MP2_1 to use the real notebook. For a disposable notebook, use `python3 tests/launch_isolated_visual_session.py` when local tests are available.
+
+## Follow a sticky edit in VS Code
+
+1. Open `App.start` in `application_controller.py`. The line `self.state = self.store.state` gives the controller a second name for the notebook dictionary. It creates no copy.
+2. Follow `App.draw` to `Card.show` in `desktop_sheet_and_tray_views.py`. Each card holds one dictionary from the notebook’s `notes` list.
+3. Find `textDidChange_`. AppKit calls this method while the user types. Once the input is committed, assigning to `self.note["text"]` updates the notebook in memory.
+4. Follow `App.schedule` to `App.save`, then `Store.save` in `json_document_store.py`. The timer lets several keystrokes share a single write. The store checks the notebook, converts it to readable JSON and finishes writing a temporary file before replacing the previous one.
+
+For a calendar example, start with `TaskCalendar.edit` in `desktop_task_calendar.py`. The dialog returns a proposed task to the calendar. Cancel returns `None`, leaving the saved task alone. Saving updates the notebook and redraws the grid. To follow a drag, start with `TaskCalendar.drop` and continue to `move_task` in `calendar_schedule.py`.
 
 ## Design references
 

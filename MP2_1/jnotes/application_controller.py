@@ -120,6 +120,8 @@ class App(A.NSObject):
     def start(self, quiet: bool, store: Optional[Store] = None) -> None:
         """Restore sheets and introduce the current version once, suppressing Settings at login."""
         self.store = store or Store(data_folder())
+        # Both names refer to the same dictionary. Saving the store includes
+        # edits from every window, even when a different window requests a save.
         self.state = self.store.state
         self.cards = {}
         self.planner = None

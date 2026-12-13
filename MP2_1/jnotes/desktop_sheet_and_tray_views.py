@@ -1,5 +1,7 @@
 """Native AppKit views, paper palette and input handling."""
+from functools import lru_cache
 from math import ceil
+from pathlib import Path
 import AppKit as A
 import objc
 import Quartz.CoreGraphics
@@ -85,32 +87,22 @@ def label(parent, text, bounds, size=13, weight=0, tint=INK, center=False):
     return place(parent, v, bounds)
 
 
-def paper_swatch(name, dropdown=False):
-    """Draw a paper color circle with an optional dropdown indicator for the sheet header."""
-    image = A.NSImage.alloc().initWithSize_((29 if dropdown else 16, 16))
-    image.lockFocus()
-    try:
-        circle = A.NSBezierPath.bezierPathWithOvalInRect_(rect(1, 1, 14, 14))
-        color(PAPERS[name]).setFill()
-        circle.fill()
-        color(INK, .85 if dropdown else .35).setStroke()
-        circle.setLineWidth_(1.2 if dropdown else .7)
-        circle.stroke()
-        if dropdown:
-            inner = A.NSBezierPath.bezierPathWithOvalInRect_(rect(2.25, 2.25, 11.5, 11.5))
-            color("FFFFFF", .9).setStroke()
-            inner.setLineWidth_(1.35)
-            inner.stroke()
-            color(INK).setStroke()
-            path = A.NSBezierPath.bezierPath()
-            path.moveToPoint_((20, 9.5))
-            path.lineToPoint_((23.5, 6))
-            path.lineToPoint_((27, 9.5))
-            path.setLineWidth_(1.4)
-            path.stroke()
-    finally:
-        image.unlockFocus()
+@lru_cache(maxsize=None)
+def icon_image(name: str):
+    """Load each custom picture once. The @2x files have two pixels per Mac point."""
+    path = Path(__file__).with_name(name + "@2x.png")
+    image = A.NSImage.alloc().initWithContentsOfFile_(str(path))
+    if image is None:
+        raise FileNotFoundError(path)
     return image
+
+
+def paper_swatch(name: str, dropdown=False):
+    """The menu shows a plain circle. The toolbar also needs a small arrow."""
+    color_name = name.lower().replace(" ", "_")
+    if dropdown:
+        return icon_image("dropdown_" + color_name)
+    return icon_image("swatch_" + color_name)
 
 
 def symbol(name, title, size):
@@ -252,33 +244,20 @@ class PaperTool(ActionButton):
         self.owner.open_tool(self.kind)
 
 
-class Fold(Canvas):
-    """Decorative dog-ear at the lower-right corner of a sticky or tray icon."""
-    def hitTest_(self, p):
-        """Pass pointer events through the decorative fold to the sheet."""
+class Fold(A.NSImageView):
+    """Let clicks on the folded corner reach the resize handle underneath."""
+
+    def hitTest_(self, point):
+        """Ignore pointer events on this decoration."""
         return None
 
-    def drawRect_(self, dirty):
-        """Draw the folded paper and shadow at the current view size."""
-        d = self.bounds().size.width
-        def triangle(points, hexcode, opacity):
-            """Fill a small polygon using the local fold coordinates."""
-            path = A.NSBezierPath.bezierPath()
-            path.moveToPoint_(points[0])
-            for pt in points[1:]:
-                path.lineToPoint_(pt)
-            path.closePath()
-            color(hexcode, opacity).setFill()
-            path.fill()
-        triangle([(0,d), (d,0), (d,d)], "B8A38D", .35)
-        triangle([(0,d), (d,0), (d,d*.16), (d*.16,d)], "8C7A6E", .25)
-        triangle([(0,d), (d,0), (.19*d,.28*d)], "FFFBF4", .95)
-        triangle([(0,d), (.19*d,.28*d), (.27*d,.32*d)], "DED3C3", .85)
 
-
-def fold(view, w, h, d):
-    """Attach a folded corner to a paper surface and return its view."""
-    return place(view, Fold.alloc().init(), (w-d, h-d, d, d))
+def fold(view, width, height, size):
+    """Reuse one image for the small tray corner and the larger sticky corner."""
+    corner = Fold.alloc().init()
+    corner.setImage_(icon_image("paper_fold"))
+    corner.setImageScaling_(A.NSImageScaleProportionallyUpOrDown)
+    return place(view, corner, (width-size, height-size, size, size))
 
 
 def tray(owner):
@@ -511,10 +490,14 @@ class Card(A.NSObject):
 
     def textDidChange_(self, notification):
         """Save committed sticky text after input-method composition and grow the panel as needed."""
-        if not self.text.hasMarkedText():
-            self.note["text"] = str(self.text.string())
-            self.grow()
-            self.owner.schedule()
+        # A Chinese input method may still be offering candidate characters.
+        if self.text.hasMarkedText():
+            return
+
+        # This dictionary is also in the notebook, so the next save sees the edit.
+        self.note["text"] = str(self.text.string())
+        self.grow()
+        self.owner.schedule()
 
     @objc.python_method
     def lock(self):

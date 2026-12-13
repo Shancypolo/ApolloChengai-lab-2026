@@ -1,4 +1,7 @@
-"""Shared JSON records for desktop stickies and a task calendar."""
+"""The notebook is a Python dictionary. Each sticky and each task is a smaller
+dictionary inside it. TypedDict gives editors field names and type hints, while
+validate() checks the actual values read from disk.
+"""
 from typing import Literal, TypedDict
 from datetime import date
 from .calendar_schedule import CalendarTask, make_task, validate_task
@@ -13,6 +16,7 @@ class CalendarState(TypedDict):
     font: int
     tasks: list[CalendarTask]
     order: dict[str, list[str]]
+    """A date maps to task IDs in the order chosen by dragging on that day."""
     visible: bool
     completed: bool
     view: str
@@ -107,10 +111,14 @@ def initial() -> Notebook:
 
 def create(state: Notebook, kind: SheetKind, x: float, y: float) -> Sheet:
     """Append a sheet with the lowest unused positive number and return its editable record."""
-    used = {n["number"] for n in state["notes"]}
-    number = next(i for i in range(1, len(used)+2) if i not in used)
     if kind != "sticky":
         raise ValueError("Unknown sheet type")
+    # If the open stickies are 1 and 3, reuse 2 before assigning 4.
+    used_numbers = {note["number"] for note in state["notes"]}
+    number = 1
+    while number in used_numbers:
+        number += 1
+
     note = Sheet(number=number, kind=kind, x=x, y=y, locked=False, paper="Oat", text="")
     state["notes"].append(note)
     return note
