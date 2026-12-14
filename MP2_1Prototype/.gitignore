@@ -1,0 +1,19 @@
+# Private notebook
+/UserData/*
+!/UserData/.gitkeep
+
+# Local tests, screenshots and design notes
+/tests/
+/development/
+
+# Temporary builds and caches
+/.build/
+/.venv/
+*.app/
+*.dmg
+!/J Notes.dmg
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.DS_Store
