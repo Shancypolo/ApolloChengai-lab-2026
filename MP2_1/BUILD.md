@@ -1,56 +1,42 @@
-# Building J Notes
+# Building J Notes on macOS
 
-## VS Code and AppKit
+ These steps cover **Intel and Apple silicon Macs running macOS 13 or later**. The build records the full path to `MP2_1/UserData`. Choose a permanent, writable location for the project before you start. 
 
-Open **MP2_1** directly with **File → Open Folder** so VS Code reads this folder’s settings. The project uses a local Python 3.9 environment. On a fresh checkout, create it from inside MP2_1.
+## 1. Prepare the Mac
 
-```sh
-/usr/bin/python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-```
+- Download or clone the project. If you downloaded a ZIP, extract it first. Keep the entire `MP2_1` folder together.
+- In Terminal, run `xcode-select -p`. If it reports no developer tools, run `xcode-select --install` and finish [Apple’s installation](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/) before continuing.
+- Use Python 3.9 with pip if already installed. For a fresh setup, the [Python 3.12 macOS universal2 installer](https://www.python.org/downloads/release/python-31210/) supports both processor types. Open a new Terminal window after installing.
+- Allow internet access for the first build. The script needs internet to downloads dependencies. 
 
-If VS Code previously selected system Python, run **Python: Select Interpreter** from the Command Palette and choose `.venv/bin/python`. The `pyobjc-framework-Cocoa` package provides `AppKit`. Verify it with `.venv/bin/python -c "import AppKit; print(AppKit.__file__)"`.
+## 2. Build the disk image
 
-## Build and verification
-
-From **MP2_1** on an Apple silicon Mac with Python 3.9 and Apple Command Line Tools, run the following in Terminal.
+In Terminal, type `cd ` with a trailing space, drag the **MP2_1** folder from Finder into Terminal, and press Return. Run these commands from that folder.
 
 ```sh
-./build_macos_disk_image.sh
+python3 -c 'import platform, sys; print(sys.version, platform.machine())'
+python3 -m pip --version
 ```
 
-The script installs dependencies under `.build`, copies the saved icons, bundles Python and PyObjC, checks the local signature and verifies `J Notes.dmg`. It mounts a temporary HFS+ volume under `.build` so cloud file metadata stays out of the signature. The installer remembers the absolute path to this checkout’s UserData directory.
+Check for `arm64` on Apple silicon or `x86_64` on Intel. [PyInstaller targets the running Python architecture](https://pyinstaller.org/en/stable/feature-notes.html#macos-multi-arch-support). If an Apple silicon Mac reports `x86_64`, reopen Terminal without Rosetta and use a native or universal2 Python.
 
-When the local `tests` folder is present, the script runs unit tests, isolated AppKit checks and version upgrade tests before packaging. The tests require a signed-in graphical Mac session. Tests and design comparisons are local development materials excluded from Git. Building from a checkout without the tests folder skips these checks.
+If `python3` selects a different version and you installed Python 3.12, run `python3.12 -m venv .build/venv` followed by `source .build/venv/bin/activate` in the same Terminal window. The script will use that environment’s `python3`.
 
-## Icons
+```sh
+zsh build_macos_disk_image.sh
+```
 
-The `icons` folder contains the app icon (`JNotes.icns`) and Retina PNGs for the color circles, dropdowns and folded corner. Replace the corresponding image and rebuild to change its appearance. Preserve the filenames and dimensions. The other buttons use built-in macOS symbols.
+The build replaces **MP2_1/J Notes.dmg**. It creates a temporary volume under `.build`, installs packages from `requirements.txt`, bundles Python and the app resources, checks the local signature and verifies the disk image. Look for **checksum of "J Notes.dmg" is VALID**. 
 
-## Source guide
+## 3. Install and check
 
-Open **MP2_1** in VS Code. Python docstrings describe classes and functions, and typed records document the JSON fields. Use a Python language service with hover support to read the descriptions in the editor.
+Quit any running copy of **J Notes**. Run `open "J Notes.dmg"`, drag **J Notes** to **Applications**, eject the disk image and launch the app from Applications. In Settings, choose **Open Data Folder** and confirm it opens this project’s `UserData` folder. The installer contains no personal notes.
 
-- `jnotes/application_controller.py` owns the AppKit lifecycle, menu bar and Settings.
-- `jnotes/desktop_sheet_and_tray_views.py` implements sheet windows, controls and tray dragging.
-- `jnotes/note_and_task_model.py` defines typed records, validation and migration.
-- `jnotes/calendar_schedule.py` handles ranges, drag ordering and week layout.
-- `jnotes/desktop_task_calendar.py` renders the resizable calendar and handles task interaction.
-- `jnotes/calendar_task_editor.py` provides bilingual native task editing.
-- `jnotes/window_geometry.py` computes placement, growth and resizing without opening windows.
-- `jnotes/json_document_store.py` handles locking, validation and atomic saves.
-- `jnotes/first_launch_tutorial.py` supplies the first sticky for each version. Change the release number in `jnotes/__init__.py` and increment the build number in the packaging script when releasing.
+## Troubleshooting
 
-Run `.venv/bin/python -m jnotes` from MP2_1 to use the real notebook. For a disposable notebook, use `PYTHONPATH=. .venv/bin/python tests/launch_isolated_visual_session.py` when local tests are available.
-
-## Follow a sticky edit in VS Code
-
-1. Open `App.start` in `application_controller.py`. The line `self.state = self.store.state` gives the controller a second name for the notebook dictionary. It creates no copy.
-2. Follow `App.draw` to `Card.show` in `desktop_sheet_and_tray_views.py`. Each card holds one dictionary from the notebook’s `notes` list.
-3. Find `textDidChange_`. AppKit calls this method while the user types. Once the input is committed, assigning to `self.note["text"]` updates the notebook in memory.
-4. Follow `App.schedule` to `App.save`, then `Store.save` in `json_document_store.py`. The timer lets several keystrokes share a single write. The store checks the notebook, converts it to readable JSON and finishes writing a temporary file before replacing the previous one.
-
-For a calendar example, start with `TaskCalendar.edit` in `desktop_task_calendar.py`. The dialog returns a proposed task to the calendar. Cancel returns `None`, leaving the saved task alone. Saving updates the notebook and redraws the grid. To follow a drag, start with `TaskCalendar.drop` and continue to `move_task` in `calendar_schedule.py`.
+- **Missing package or incompatible architecture** — Check the Python version and processor above. If you copied the project from another Mac or changed Python versions, move the old `.build` folder aside after the build has exited and its temporary disk has ejected. Rebuild with a fresh environment. Keep `UserData` in place.
+- **Cannot mount or write the disk image** — Check free space and folder permissions. If a failed build left **JNotesBuild** mounted, eject it in Finder before retrying.
+- **Native checks fail** — Local copies with `tests/` run AppKit checks in a signed-in graphical Mac session using temporary notebooks. Git checkouts omit these local tests and design comparisons.
 
 ## Design references
 
