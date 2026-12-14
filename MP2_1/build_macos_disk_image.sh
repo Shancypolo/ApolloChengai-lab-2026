@@ -19,7 +19,7 @@ if [[ -f tests/test_note_storage_and_window_layout.py ]]; then
   python3 tests/exercise_desktop_controls.py
   python3 tests/verify_versioned_tutorial.py
 fi
-python3 -m PyInstaller --noconfirm --windowed --name "J Notes" --workpath .build/work --specpath .build --distpath .build/volume/dist --icon "$PWD/JNotes.icns" --add-data "$PWD/jnotes/*@2x.png:jnotes" --osx-bundle-identifier com.apollocheng.jnotes --paths "$PWD" jnotes/__main__.py
+python3 -m PyInstaller --noconfirm --windowed --name "J Notes" --workpath .build/work --specpath .build --distpath .build/volume/dist --icon "$PWD/icons/JNotes.icns" --add-data "$PWD/icons/*@2x.png:icons" --osx-bundle-identifier com.apollocheng.jnotes --paths "$PWD" jnotes/__main__.py
 app=".build/volume/dist/J Notes.app"
 python3 - <<'PY'
 import plistlib

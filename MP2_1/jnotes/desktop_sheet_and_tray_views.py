@@ -92,7 +92,7 @@ def label(parent, text, bounds, size=13, weight=0, tint=INK, center=False):
 @lru_cache(maxsize=None)
 def icon_image(name: str):
     """Load each custom picture once. The @2x files have two pixels per Mac point."""
-    path = Path(__file__).with_name(name + "@2x.png")
+    path = Path(__file__).parent.parent / "icons" / f"{name}@2x.png"
     image = A.NSImage.alloc().initWithContentsOfFile_(str(path))
     if image is None:
         raise FileNotFoundError(path)

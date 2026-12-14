@@ -25,7 +25,7 @@ When the local `tests` folder is present, the script runs unit tests, isolated A
 
 ## Icons
 
-The build uses `JNotes.icns` directly. The color circles, dropdowns and folded corner are saved as Retina PNGs beside the Python files in `jnotes`. Replace the corresponding image and rebuild to change its appearance. Preserve the filenames and dimensions. The other buttons use built-in macOS symbols.
+The `icons` folder contains the app icon (`JNotes.icns`) and Retina PNGs for the color circles, dropdowns and folded corner. Replace the corresponding image and rebuild to change its appearance. Preserve the filenames and dimensions. The other buttons use built-in macOS symbols.
 
 ## Source guide
 
